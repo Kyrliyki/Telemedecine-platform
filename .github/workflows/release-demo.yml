@@ -1,6 +1,12 @@
 name: release-demo
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: false
+        default: latest
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -8,21 +14,7 @@ on:
         required: false
         default: latest
         type: string
-  workflow_run:
-    workflows:
-      - auth-service
-      - user-service
-      - schedule-service
-      - emr-service
-      - api-gateway
-      - appointment-service
-      - chat-service
-      - file-service
-      - video-service
-      - notification-service
-      - frontend
-    types: [completed]
-    branches: [main]
+
 
 permissions:
   contents: read
@@ -34,14 +26,10 @@ concurrency:
 
 env:
   COMPOSE_PROJECT_NAME: telemed-demo
-  IMAGE_TAG: ${{ inputs.tag || 'latest' }}
+  IMAGE_TAG: ${{ inputs.tag }}
 
 jobs:
   demo:
-    if: |
-      github.event_name == 'workflow_dispatch'
-      || (github.event.workflow_run.conclusion == 'success'
-          && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
