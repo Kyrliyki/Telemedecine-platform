@@ -6,141 +6,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      all:
-        description: Run every service regardless of changed paths
-        type: boolean
-        default: false
 
 permissions:
   contents: read
   packages: write
-  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      changed: ${{ steps.filter.outputs.changes }}
-      api_gateway: ${{ steps.filter.outputs.api_gateway }}
-      auth_service: ${{ steps.filter.outputs.auth_service }}
-      user_service: ${{ steps.filter.outputs.user_service }}
-      schedule_service: ${{ steps.filter.outputs.schedule_service }}
-      emr_service: ${{ steps.filter.outputs.emr_service }}
-      appointment_service: ${{ steps.filter.outputs.appointment_service }}
-      chat_service: ${{ steps.filter.outputs.chat_service }}
-      file_service: ${{ steps.filter.outputs.file_service }}
-      video_service: ${{ steps.filter.outputs.video_service }}
-      notification_service: ${{ steps.filter.outputs.notification_service }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            api_gateway:
-              - 'services/api-gateway/**'
-              - 'build-logic/**'
-              - 'gradle/**'
-              - 'gradlew'
-              - 'gradlew.bat'
-              - 'docker-compose.yml'
-              - '.env.example'
-            auth_service:
-              - 'services/auth-service/**'
-              - 'libs/java/**'
-              - 'build-logic/**'
-              - 'gradle/**'
-              - 'gradlew'
-              - 'gradlew.bat'
-              - 'docker-compose.yml'
-              - '.env.example'
-            user_service:
-              - 'services/user-service/**'
-              - 'libs/java/**'
-              - 'build-logic/**'
-              - 'gradle/**'
-              - 'gradlew'
-              - 'gradlew.bat'
-              - 'docker-compose.yml'
-              - '.env.example'
-            schedule_service:
-              - 'services/schedule-service/**'
-              - 'libs/java/**'
-              - 'build-logic/**'
-              - 'gradle/**'
-              - 'gradlew'
-              - 'gradlew.bat'
-              - 'docker-compose.yml'
-              - '.env.example'
-            emr_service:
-              - 'services/emr-service/**'
-              - 'libs/java/**'
-              - 'build-logic/**'
-              - 'gradle/**'
-              - 'gradlew'
-              - 'gradlew.bat'
-              - 'docker-compose.yml'
-              - '.env.example'
-            appointment_service:
-              - 'services/appointment-service/**'
-              - 'libs/python/**'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.python-version'
-              - 'docker-compose.yml'
-              - '.env.example'
-              - 'infra/**'
-            chat_service:
-              - 'services/chat-service/**'
-              - 'libs/python/**'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.python-version'
-              - 'docker-compose.yml'
-              - '.env.example'
-              - 'infra/**'
-            file_service:
-              - 'services/file-service/**'
-              - 'libs/python/**'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.python-version'
-              - 'docker-compose.yml'
-              - '.env.example'
-              - 'infra/**'
-            video_service:
-              - 'services/video-service/**'
-              - 'libs/python/**'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.python-version'
-              - 'docker-compose.yml'
-              - '.env.example'
-              - 'infra/**'
-            notification_service:
-              - 'services/notification-service/**'
-              - 'libs/python/**'
-              - 'pyproject.toml'
-              - 'uv.lock'
-              - '.python-version'
-              - 'docker-compose.yml'
-              - '.env.example'
-              - 'infra/**'
-            frontend:
-              - 'frontend/**'
-              - 'docker-compose.yml'
-              - '.env.example'
-
   api-gateway:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.api_gateway == 'true'
     uses: ./.github/workflows/_java-service.yml
     with:
       service: api-gateway
@@ -148,8 +24,6 @@ jobs:
       demo: gateway
 
   auth-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.auth_service == 'true'
     uses: ./.github/workflows/_java-service.yml
     with:
       service: auth-service
@@ -157,8 +31,6 @@ jobs:
       demo: compose
 
   user-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.user_service == 'true'
     uses: ./.github/workflows/_java-service.yml
     with:
       service: user-service
@@ -166,8 +38,6 @@ jobs:
       demo: compose
 
   schedule-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.schedule_service == 'true'
     uses: ./.github/workflows/_java-service.yml
     with:
       service: schedule-service
@@ -175,8 +45,6 @@ jobs:
       demo: compose
 
   emr-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.emr_service == 'true'
     uses: ./.github/workflows/_java-service.yml
     with:
       service: emr-service
@@ -184,53 +52,40 @@ jobs:
       demo: compose
 
   appointment-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.appointment_service == 'true'
     uses: ./.github/workflows/_python-service.yml
     with:
       service: appointment-service
       service_dir: services/appointment-service
 
   chat-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.chat_service == 'true'
     uses: ./.github/workflows/_python-service.yml
     with:
       service: chat-service
       service_dir: services/chat-service
 
   file-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.file_service == 'true'
     uses: ./.github/workflows/_python-service.yml
     with:
       service: file-service
       service_dir: services/file-service
 
   video-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.video_service == 'true'
     uses: ./.github/workflows/_python-service.yml
     with:
       service: video-service
       service_dir: services/video-service
 
   notification-service:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.notification_service == 'true'
     uses: ./.github/workflows/_python-service.yml
     with:
       service: notification-service
       service_dir: services/notification-service
 
   frontend:
-    needs: changes
-    if: inputs.all || needs.changes.outputs.frontend == 'true'
     uses: ./.github/workflows/_frontend.yml
 
   release-demo:
     needs:
-      - changes
       - api-gateway
       - auth-service
       - user-service
@@ -248,7 +103,6 @@ jobs:
       && !contains(needs.*.result, 'failure')
       && !contains(needs.*.result, 'cancelled')
       && github.ref == 'refs/heads/main'
-      && (inputs.all || needs.changes.outputs.changed != '[]')
     permissions:
       contents: read
       packages: read
