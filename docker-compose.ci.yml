@@ -1,0 +1,16 @@
+services:
+  api-gateway:
+    build:
+      dockerfile: services/api-gateway/Dockerfile.ci
+  auth-service:
+    build:
+      dockerfile: services/auth-service/Dockerfile.ci
+  user-service:
+    build:
+      dockerfile: services/user-service/Dockerfile.ci
+  schedule-service:
+    build:
+      dockerfile: services/schedule-service/Dockerfile.ci
+  emr-service:
+    build:
+      dockerfile: services/emr-service/Dockerfile.ci
