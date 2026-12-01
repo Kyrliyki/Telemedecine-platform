@@ -4,6 +4,8 @@ rootProject.name = "auth-service"
 
 dependencyResolutionManagement {
     repositories {
+		maven("https://mvn-mirror.gitverse.ru/")
+		maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 
