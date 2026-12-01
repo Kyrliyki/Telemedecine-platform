@@ -116,20 +116,16 @@ class EventEnvelope(BaseModel):
         payload = json.loads(raw_body) if raw_body else {}
 
         event_id = _header(
-            raw_headers.get(EVENT_ID_HEADER)
-            or raw_headers.get(EVENT_ID_HEADER.encode())
+            raw_headers.get(EVENT_ID_HEADER) or raw_headers.get(EVENT_ID_HEADER.encode())
         )
         event_type = _header(
-            raw_headers.get(EVENT_TYPE_HEADER)
-            or raw_headers.get(EVENT_TYPE_HEADER.encode())
+            raw_headers.get(EVENT_TYPE_HEADER) or raw_headers.get(EVENT_TYPE_HEADER.encode())
         )
         version = _header(
-            raw_headers.get(EVENT_VERSION_HEADER)
-            or raw_headers.get(EVENT_VERSION_HEADER.encode())
+            raw_headers.get(EVENT_VERSION_HEADER) or raw_headers.get(EVENT_VERSION_HEADER.encode())
         )
         correlation_id = _header(
-            raw_headers.get(CORRELATION_HEADER)
-            or raw_headers.get(CORRELATION_HEADER.encode())
+            raw_headers.get(CORRELATION_HEADER) or raw_headers.get(CORRELATION_HEADER.encode())
         )
 
         if not event_type:

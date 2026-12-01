@@ -29,6 +29,3 @@ async def readiness(container: ContainerDep) -> Response:
         status_code=status.HTTP_200_OK if healthy else status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"status": "ok" if healthy else "degraded", "checks": checks},
     )
-
-
-

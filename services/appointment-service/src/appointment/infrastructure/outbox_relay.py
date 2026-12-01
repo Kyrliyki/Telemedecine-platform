@@ -23,6 +23,7 @@ from appointment.infrastructure.metrics import OUTBOX_FAILURES, OUTBOX_PUBLISHED
 
 logger = get_logger(__name__)
 
+
 class OutboxRelay:
     def __init__(
         self,
@@ -80,7 +81,6 @@ class OutboxRelay:
                 .limit(self._batch_size)
             )
             if session.get_bind().dialect.name == "postgresql":
-                
                 statement = statement.with_for_update(skip_locked=True)
 
             messages = (await session.execute(statement)).scalars().all()

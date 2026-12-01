@@ -74,7 +74,7 @@ class TokenRevocationChecker:
         if cutoff:
             try:
                 cutoff_millis = int(cutoff)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 cutoff_millis = 0
             if issued_at_epoch * 1000 < cutoff_millis:
                 raise TokenRevokedError("Token was invalidated by an account or role change")

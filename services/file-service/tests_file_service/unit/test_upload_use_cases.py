@@ -23,6 +23,7 @@ from tests_file_service.fakes import FakeContext, collect_stream
 def actor(role: str = "patient") -> Actor:
     return Actor(id=uuid4(), roles=frozenset({role}))
 
+
 def direct_command(act: Actor, chat_id, data: bytes = b"hello world", **kwargs) -> UploadFileCommand:
     return UploadFileCommand(
         actor=act,
@@ -33,6 +34,7 @@ def direct_command(act: Actor, chat_id, data: bytes = b"hello world", **kwargs) 
         declared_size=kwargs.pop("declared_size", len(data)),
         **kwargs,
     )
+
 
 async def test_direct_upload_creates_ready_file_and_event(fake_context: FakeContext) -> None:
     act = actor()
@@ -52,6 +54,7 @@ async def test_direct_upload_creates_ready_file_and_event(fake_context: FakeCont
     assert envelope["payload"]["file_id"] == str(view.info.id)
     assert envelope["producer"] == "file-service"
 
+
 async def test_failed_storage_upload_marks_attachment_failed(fake_context: FakeContext) -> None:
     act = actor()
     chat_id = uuid4()
@@ -66,6 +69,7 @@ async def test_failed_storage_upload_marks_attachment_failed(fake_context: FakeC
     assert fake_context.db.outbox == []
     assert fake_context.db.storage.deleted
 
+
 async def test_upload_rejects_forbidden_chat() -> None:
     from tests_file_service.fakes import build_fake_context
 
@@ -74,6 +78,7 @@ async def test_upload_rejects_forbidden_chat() -> None:
         await context.use_cases.upload_file(direct_command(actor(), uuid4()))
     assert context.db.attachments == {}
 
+
 async def test_upload_rejects_oversized_file_before_storage() -> None:
     from tests_file_service.fakes import build_fake_context
 
@@ -81,6 +86,7 @@ async def test_upload_rejects_oversized_file_before_storage() -> None:
     with pytest.raises(FileTooLargeError):
         await context.use_cases.upload_file(direct_command(actor(), uuid4(), data=b"123456"))
     assert context.db.attachments == {}
+
 
 async def test_stream_limit_is_enforced() -> None:
     from tests_file_service.fakes import build_fake_context
@@ -92,6 +98,7 @@ async def test_stream_limit_is_enforced() -> None:
 
     attachment = next(iter(context.db.attachments.values()))
     assert attachment.status is FileStatus.FAILED
+
 
 async def test_presigned_upload_lifecycle(fake_context: FakeContext) -> None:
     act = actor()
@@ -120,9 +127,9 @@ async def test_presigned_upload_lifecycle(fake_context: FakeContext) -> None:
     assert view.info.size_bytes == 5
     assert [message.event_type for message in fake_context.db.outbox] == ["file.uploaded"]
 
-    
     await fake_context.use_cases.complete_upload(CompleteUploadCommand(actor=act, file_id=attachment.id))
     assert len(fake_context.db.outbox) == 1
+
 
 async def test_complete_upload_without_object_is_conflict(fake_context: FakeContext) -> None:
     act = actor()
@@ -137,6 +144,7 @@ async def test_complete_upload_without_object_is_conflict(fake_context: FakeCont
     )
     with pytest.raises(ConflictError):
         await fake_context.use_cases.complete_upload(CompleteUploadCommand(actor=act, file_id=ticket.info.id))
+
 
 async def test_history_pagination_and_cache(fake_context: FakeContext) -> None:
     act = actor()
@@ -167,11 +175,11 @@ async def test_history_pagination_and_cache(fake_context: FakeContext) -> None:
     assert [item.info.id for item in third.items] == [created[0]]
     assert third.next_cursor is None
 
-    
     file_id = created[4]
     assert file_id not in fake_context.db.cache.items
     await fake_context.use_cases.get_file(GetFileQuery(actor=act, file_id=file_id))
     assert file_id in fake_context.db.cache.items
+
 
 async def test_delete_permissions_and_storage(fake_context: FakeContext) -> None:
     uploader = actor()
@@ -193,11 +201,13 @@ async def test_delete_permissions_and_storage(fake_context: FakeContext) -> None
     with pytest.raises(NotFoundError):
         await fake_context.use_cases.get_file(GetFileQuery(actor=uploader, file_id=view.info.id))
 
+
 async def test_moderator_can_delete_foreign_file(fake_context: FakeContext) -> None:
     uploader = actor()
     moderator = actor("moderator")
     view = await fake_context.use_cases.upload_file(direct_command(uploader, uuid4()))
     assert await fake_context.use_cases.delete_file(DeleteFileCommand(actor=moderator, file_id=view.info.id))
+
 
 async def test_purge_chat_files(fake_context: FakeContext) -> None:
     act = actor()

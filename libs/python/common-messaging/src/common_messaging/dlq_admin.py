@@ -1,4 +1,4 @@
-﻿"""Reusable admin API for service-owned RabbitMQ dead-letter queues.
+"""Reusable admin API for service-owned RabbitMQ dead-letter queues.
 
 Provides ``/internal/dlq``, ``/internal/dlq/{key}/replay`` and
 ``/internal/dlq/{key}/purge`` in the shape expected by the Java API Gateway.
@@ -21,6 +21,7 @@ class DlqQueueSpec:
     queue: str
     exchange: str
     description: str
+
 
 def build_dlq_router(
     *,
@@ -70,9 +71,11 @@ def build_dlq_router(
                 messages = 0
                 error: str | None = None
                 try:
-                    declaration = await channel.declare_queue(spec.queue, passive=True, durable=True)
+                    declaration = await channel.declare_queue(
+                        spec.queue, passive=True, durable=True
+                    )
                     messages = _message_count(declaration)
-                except Exception as exc:  
+                except Exception as exc:
                     available = False
                     error = str(exc)
                 result.append(
@@ -181,9 +184,11 @@ def build_dlq_router(
 
     return router
 
+
 def _message_count(queue: object) -> int:
-    result = getattr(queue, 'declaration_result', None)
-    return int(getattr(result, 'message_count', 0) or 0)
+    result = getattr(queue, "declaration_result", None)
+    return int(getattr(result, "message_count", 0) or 0)
+
 
 def _target(headers: dict | None, spec: DlqQueueSpec) -> tuple[str, str] | None:
     deaths = (headers or {}).get("x-death")
@@ -197,4 +202,3 @@ def _target(headers: dict | None, spec: DlqQueueSpec) -> tuple[str, str] | None:
             if isinstance(routing_keys, str) and routing_keys:
                 return exchange, routing_keys
     return None
-

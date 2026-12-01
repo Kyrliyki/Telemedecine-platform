@@ -26,17 +26,11 @@ class JwtVerifier:
             issuer=settings.jwt_issuer or "auth-service",
             audience=settings.jwt_audience or "telemedicine",
             jwk_set_uri=settings.jwt_jwks_url or None,
-            public_key=(
-                settings.jwt_public_key.replace("\\n", "\n").strip()
-                or settings.jwt_secret
-                or None
-            ),
+            public_key=(settings.jwt_public_key.replace("\\n", "\n").strip() or settings.jwt_secret or None),
             algorithms=[settings.jwt_algorithm],
         )
         self._revocation = (
-            TokenRevocationChecker(settings.auth_redis_url)
-            if settings.auth_revocation_enabled
-            else None
+            TokenRevocationChecker(settings.auth_redis_url) if settings.auth_revocation_enabled else None
         )
 
     async def verify(self, token: str) -> Actor:

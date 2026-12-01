@@ -91,9 +91,7 @@ async def test_token_with_wrong_signature_is_rejected() -> None:
 
 def request_with_token(expected: str):
     request_settings = settings(internal_service_token=expected)
-    return SimpleNamespace(
-        app=SimpleNamespace(state=SimpleNamespace(settings=request_settings))
-    )
+    return SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=request_settings)))
 
 
 @pytest.mark.asyncio

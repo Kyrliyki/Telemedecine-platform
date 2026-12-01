@@ -18,18 +18,14 @@ class Settings(BaseSettings):
     jwt_jwks_url: str = ""
     jwt_algorithm: str = "RS256"
     jwt_secret: str = ""
-    
+
     jwt_issuer: str = ""
     jwt_audience: str = ""
     auth_redis_url: str = "redis://localhost:6379/0"
     auth_revocation_enabled: bool = True
 
-    
     internal_service_token: str = ""
 
-    
-    
-    
     auth_disabled: bool = False
     test_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")
 
@@ -37,8 +33,6 @@ class Settings(BaseSettings):
     appointment_service_url: str | None = None
     request_gateway_enabled: bool = False
 
-    
-    
     cors_origins: str = "*"
 
     @property
@@ -55,6 +49,7 @@ class Settings(BaseSettings):
 
     history_default_limit: int = 50
     history_max_limit: int = 200
+
 
 @lru_cache
 def get_settings() -> Settings:

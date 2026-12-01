@@ -1,0 +1,34 @@
+services:
+  api-gateway:
+    build:
+      dockerfile: services/api-gateway/Dockerfile.ci
+    depends_on: !override
+      redis:
+        condition: service_healthy
+
+  user-service:
+    build:
+      dockerfile: services/user-service/Dockerfile.ci
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  schedule-service:
+    build:
+      dockerfile: services/schedule-service/Dockerfile.ci
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  emr-service:
+    build:
+      dockerfile: services/emr-service/Dockerfile.ci
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

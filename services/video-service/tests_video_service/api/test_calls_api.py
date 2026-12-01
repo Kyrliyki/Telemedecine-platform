@@ -217,6 +217,7 @@ async def test_webhook_finishes_call(
     stored = await client.get(f"/api/v1/calls/{created.json()['id']}", headers=auth())
     assert stored.json()["status"] == "ended"
 
+
 async def test_video_alias_exposes_same_api(client: AsyncClient) -> None:
     payload = {
         "appointment_id": str(uuid.UUID(int=101)),

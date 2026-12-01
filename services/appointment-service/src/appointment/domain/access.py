@@ -12,6 +12,7 @@ from appointment.domain.errors import PermissionDenied, ValidationError
 
 PATIENT_MIN_BOOKING_LEAD = timedelta(hours=1)
 
+
 @dataclass(frozen=True, slots=True)
 class Actor:
     """Authenticated caller extracted from the JWT."""
@@ -72,9 +73,7 @@ class Actor:
         """Backward-compatible helper: validate and return the booking mode."""
         return self.booking_mode(patient_id=patient_id, doctor_id=doctor_id)
 
-    def ensure_can_schedule(
-        self, *, starts_at: datetime, now: datetime, mode: Role
-    ) -> None:
+    def ensure_can_schedule(self, *, starts_at: datetime, now: datetime, mode: Role) -> None:
         """Role-based lead time for creating and rescheduling appointments.
 
         - patient: at least one hour in the future;

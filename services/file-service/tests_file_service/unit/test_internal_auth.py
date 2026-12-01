@@ -65,9 +65,7 @@ async def test_token_without_roles_is_not_moderator() -> None:
 
 def request_with_token(expected: str):
     request_settings = settings(internal_api_token=expected)
-    return SimpleNamespace(
-        app=SimpleNamespace(state=SimpleNamespace(settings=request_settings))
-    )
+    return SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=request_settings)))
 
 
 @pytest.mark.asyncio

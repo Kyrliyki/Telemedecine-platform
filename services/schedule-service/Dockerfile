@@ -1,28 +1,28 @@
-
+# syntax=docker/dockerfile:1.29
 
 FROM gradle:9.8.0-jdk25 AS build
 
-USER root
 WORKDIR /workspace
 ENV GRADLE_USER_HOME=/gradle-cache
 
 COPY gradle ./gradle
 COPY build-logic ./build-logic
 COPY libs/java ./libs/java
+
 COPY services/schedule-service/settings.gradle.kts \
      services/schedule-service/build.gradle.kts \
      services/schedule-service/gradle.properties \
      ./services/schedule-service/
-
-RUN --mount=type=cache,target=/gradle-cache,sharing=shared \
-    gradle -p services/schedule-service dependencies \
-      --no-daemon --console=plain --build-cache --configuration-cache
-
+     
 COPY services/schedule-service/src/main ./services/schedule-service/src/main
 
-RUN --mount=type=cache,target=/gradle-cache,sharing=shared \
+RUN --mount=type=cache,target=/gradle-cache,sharing=locked \
     gradle -p services/schedule-service bootJar \
-      --no-daemon --console=plain --build-cache --configuration-cache 
+      --no-daemon --console=plain --build-cache 
+
+RUN java -Djarmode=tools \
+      -jar services/schedule-service/build/libs/*.jar \
+      extract --layers --destination /workspace/layers
 
 FROM eclipse-temurin:25-jre-alpine
 
@@ -33,8 +33,10 @@ RUN addgroup -g 1000 -S app \
 
 WORKDIR /app
 
-COPY --from=build --chown=app:app \
-    /workspace/services/schedule-service/build/libs/*.jar /app/app.jar
+COPY --from=build --chown=app:app /workspace/layers/dependencies/ ./
+COPY --from=build --chown=app:app /workspace/layers/spring-boot-loader/ ./
+COPY --from=build --chown=app:app /workspace/layers/snapshot-dependencies/ ./
+COPY --from=build --chown=app:app /workspace/layers/application/*.jar /app/app.jar
 
 USER app
 

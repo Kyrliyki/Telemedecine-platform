@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from uuid import UUID
@@ -31,7 +30,7 @@ class CreateOrGetDialog:
         request_status: RequestStatus | None = None,
     ) -> tuple[Dialog, bool]:
         status = request_status or RequestStatus.OPEN
-        
+
         info = await self._gateway.validate(request_id)
         if info is not None:
             status = info.status
@@ -41,9 +40,7 @@ class CreateOrGetDialog:
             if actor_id not in {participant.user_id for participant in participants}:
                 raise NotAParticipantError("dialog participants must include the creator")
 
-        dialog, created = await self._dialogs.create_idempotent(
-            request_id, participants, status
-        )
+        dialog, created = await self._dialogs.create_idempotent(request_id, participants, status)
         if created:
             self._audit.log_event(
                 "dialog.create",

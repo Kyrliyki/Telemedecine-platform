@@ -241,9 +241,7 @@ class DlqAdminService:
             return channel, queue
         except Exception as exception:
             await channel.close()
-            raise DlqUnavailableError(
-                f"DLQ is not available: {definition.queue}"
-            ) from exception
+            raise DlqUnavailableError(f"DLQ is not available: {definition.queue}") from exception
 
     def _require(self, key: str) -> DlqQueueDefinition:
         definition = self._catalog.find(key)

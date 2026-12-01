@@ -204,9 +204,7 @@ class SqlAlchemyNotificationRepository:
             update(NotificationModel)
             .where(NotificationModel.id == notification_id)
             .values(
-                status=(
-                    NotificationStatus.DEAD.value if dead else NotificationStatus.FAILED.value
-                ),
+                status=(NotificationStatus.DEAD.value if dead else NotificationStatus.FAILED.value),
                 error=error,
                 next_attempt_at=next_attempt_at,
                 processing_started_at=None,

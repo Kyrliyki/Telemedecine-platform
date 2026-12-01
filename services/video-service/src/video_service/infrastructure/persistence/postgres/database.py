@@ -11,9 +11,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 
-def create_engine(
-    database_url: str, *, echo: bool = False, schema: str = ""
-) -> AsyncEngine:
+def create_engine(database_url: str, *, echo: bool = False, schema: str = "") -> AsyncEngine:
     connect_args = {"options": f"-c search_path={schema}"} if schema else {}
     return create_async_engine(
         database_url,

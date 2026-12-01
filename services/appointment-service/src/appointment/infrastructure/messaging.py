@@ -14,8 +14,10 @@ from appointment.infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
 
+
 class BrokerUnavailable(RuntimeError):
     """Raised when the message broker cannot accept a message right now."""
+
 
 class RabbitEventPublisher:
     def __init__(self, url: str, exchange_name: str) -> None:
@@ -27,7 +29,11 @@ class RabbitEventPublisher:
 
     @property
     def connected(self) -> bool:
-        return self._exchange is not None and self._connection is not None
+        return (
+            self._exchange is not None
+            and self._connection is not None
+            and not self._connection.is_closed
+        )
 
     async def connect(self) -> None:
         async with self._lock:
@@ -41,7 +47,7 @@ class RabbitEventPublisher:
                     ExchangeType.TOPIC,
                     durable=True,
                 )
-            except Exception as exc:  
+            except Exception as exc:
                 await self._reset()
                 logger.warning("rabbitmq_connect_failed", error=str(exc))
                 raise BrokerUnavailable("RabbitMQ is unavailable") from exc
@@ -80,5 +86,5 @@ class RabbitEventPublisher:
         connection, self._connection = self._connection, None
         self._exchange = None
         if connection is not None:
-            with suppress(Exception):  
+            with suppress(Exception):
                 await connection.close()

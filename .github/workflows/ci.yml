@@ -1,0 +1,111 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  api-gateway:
+    uses: ./.github/workflows/_java-service.yml
+    with:
+      service: api-gateway
+      service_dir: services/api-gateway
+      demo: gateway
+
+  auth-service:
+    uses: ./.github/workflows/_java-service.yml
+    with:
+      service: auth-service
+      service_dir: services/auth-service
+      demo: compose
+
+  user-service:
+    uses: ./.github/workflows/_java-service.yml
+    with:
+      service: user-service
+      service_dir: services/user-service
+      demo: compose
+
+  schedule-service:
+    uses: ./.github/workflows/_java-service.yml
+    with:
+      service: schedule-service
+      service_dir: services/schedule-service
+      demo: compose
+
+  emr-service:
+    uses: ./.github/workflows/_java-service.yml
+    with:
+      service: emr-service
+      service_dir: services/emr-service
+      demo: compose
+
+  appointment-service:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      service: appointment-service
+      service_dir: services/appointment-service
+
+  chat-service:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      service: chat-service
+      service_dir: services/chat-service
+
+  file-service:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      service: file-service
+      service_dir: services/file-service
+
+  video-service:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      service: video-service
+      service_dir: services/video-service
+
+  notification-service:
+    uses: ./.github/workflows/_python-service.yml
+    with:
+      service: notification-service
+      service_dir: services/notification-service
+
+  frontend:
+    uses: ./.github/workflows/_frontend.yml
+
+  release-demo:
+    needs:
+      - api-gateway
+      - auth-service
+      - user-service
+      - schedule-service
+      - emr-service
+      - appointment-service
+      - chat-service
+      - file-service
+      - video-service
+      - notification-service
+      - frontend
+    if: |
+      always()
+      && !cancelled()
+      && !contains(needs.*.result, 'failure')
+      && !contains(needs.*.result, 'cancelled')
+      && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/release-demo.yml
+    with:
+      tag: latest

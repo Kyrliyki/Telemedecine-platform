@@ -20,8 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class EventPublisher(Protocol):
-    async def publish(self, envelope: EventEnvelope) -> None:
-        ...
+    async def publish(self, envelope: EventEnvelope) -> None: ...
 
 
 class OutboxRelay:
@@ -42,9 +41,7 @@ class OutboxRelay:
 
     async def run_once(self) -> tuple[int, int, int]:
         now = utcnow()
-        processing_cutoff = now - timedelta(
-            seconds=self._settings.processing_timeout_seconds
-        )
+        processing_cutoff = now - timedelta(seconds=self._settings.processing_timeout_seconds)
 
         async with session_scope(self._session_factory) as session:
             stuck_dead = await self._repository.mark_dead_stuck(
@@ -86,8 +83,7 @@ class OutboxRelay:
                 next_attempt_at = (
                     None
                     if is_dead
-                    else utcnow()
-                    + timedelta(seconds=self._settings.backoff_seconds(retry_count))
+                    else utcnow() + timedelta(seconds=self._settings.backoff_seconds(retry_count))
                 )
                 async with session_scope(self._session_factory) as session:
                     await self._repository.mark_failed(

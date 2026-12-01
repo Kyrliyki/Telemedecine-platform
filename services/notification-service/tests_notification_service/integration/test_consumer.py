@@ -24,6 +24,7 @@ from notification_service.infrastructure.messaging.handlers import register_hand
 
 pytestmark = pytest.mark.integration
 
+
 async def _publish(url: str, envelope: EventEnvelope) -> None:
     connection = await aio_pika.connect_robust(url)
     try:
@@ -40,6 +41,7 @@ async def _publish(url: str, envelope: EventEnvelope) -> None:
     finally:
         await connection.close()
 
+
 async def _wait_for_notifications(session_factory, user_id: str, max_wait_seconds: float = 10.0):
     deadline = asyncio.get_running_loop().time() + max_wait_seconds
     while asyncio.get_running_loop().time() < deadline:
@@ -55,6 +57,7 @@ async def _wait_for_notifications(session_factory, user_id: str, max_wait_second
             return rows
         await asyncio.sleep(0.2)
     return []
+
 
 async def test_consumer_ingests_event_and_deduplicates_redelivery(
     session_factory, rabbitmq_url: str
@@ -108,7 +111,6 @@ async def test_consumer_ingests_event_and_deduplicates_redelivery(
         assert rows[0].kind.startswith("auth.")
         assert rows[0].channel == "in_app"
 
-        
         await _publish(rabbitmq_url, envelope)
         await asyncio.sleep(1.0)
         rows = await _wait_for_notifications(session_factory, str(user_id))

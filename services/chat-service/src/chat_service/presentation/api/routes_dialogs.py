@@ -25,9 +25,12 @@ router = APIRouter(prefix="/api/v1/dialogs", tags=["dialogs"])
 
 def _dialog_out(d) -> DialogOut:
     return DialogOut(
-        id=d.id, request_id=d.request_id, request_status=d.request_status.value,
+        id=d.id,
+        request_id=d.request_id,
+        request_status=d.request_status.value,
         participants=[ParticipantOut(user_id=p.user_id, role=p.role.value) for p in d.participants],
-        created_at=d.created_at, updated_at=d.updated_at,
+        created_at=d.created_at,
+        updated_at=d.updated_at,
     )
 
 
@@ -38,8 +41,9 @@ async def create_dialog(
     user: CurrentUser,
 ):
     uc: CreateOrGetDialog = request.app.state.create_or_get_dialog
-    participants = [Participant(user_id=p.user_id, role=ParticipantRole(p.role))
-                    for p in body.participants]
+    participants = [
+        Participant(user_id=p.user_id, role=ParticipantRole(p.role)) for p in body.participants
+    ]
     try:
         dialog, created = await uc.execute(
             actor_id=user,
@@ -73,8 +77,13 @@ async def get_dialog_by_request(
         **_dialog_out(dialog).model_dump(),
         messages={
             "items": [
-                {"id": m.id, "dialog_id": m.dialog_id, "author_id": m.author_id,
-                 "content": m.content, "created_at": m.created_at}
+                {
+                    "id": m.id,
+                    "dialog_id": m.dialog_id,
+                    "author_id": m.author_id,
+                    "content": m.content,
+                    "created_at": m.created_at,
+                }
                 for m in items
             ],
             "next_cursor": next_cursor,
@@ -93,7 +102,10 @@ async def list_dialogs(
 ):
     uc: ListDialogs = request.app.state.list_dialogs
     dialogs, next_cursor = await uc.execute(
-        user_id=user, cursor=cursor, limit=limit, archived=archived,
+        user_id=user,
+        cursor=cursor,
+        limit=limit,
+        archived=archived,
         request_status=RequestStatus(request_status) if request_status else None,
     )
     return {
@@ -103,14 +115,13 @@ async def list_dialogs(
 
 
 @router.patch("/{dialog_id}", response_model=DialogOut)
-async def update_dialog(
-    dialog_id: UUID, body: UpdateDialogIn, request: Request, user: CurrentUser
-):
+async def update_dialog(dialog_id: UUID, body: UpdateDialogIn, request: Request, user: CurrentUser):
     uc: UpdateDialog = request.app.state.update_dialog
     participants = None
     if body.participants is not None:
-        participants = [Participant(user_id=p.user_id, role=ParticipantRole(p.role))
-                        for p in body.participants]
+        participants = [
+            Participant(user_id=p.user_id, role=ParticipantRole(p.role)) for p in body.participants
+        ]
     try:
         dialog = await uc.execute(
             dialog_id=dialog_id,

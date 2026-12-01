@@ -15,8 +15,10 @@ from chat_service.infrastructure.auth.jwt import get_jwt_validator
 log = logging.getLogger("chat.ws")
 router = APIRouter()
 
+
 def _err(code: str, message: str) -> dict:
     return {"type": "error", "payload": {"code": code, "message": message}}
+
 
 @router.websocket("/ws")
 async def ws_endpoint(
@@ -27,7 +29,6 @@ async def ws_endpoint(
     settings = get_settings()
 
     if settings.auth_disabled:
-        
         user_id = user_id or settings.test_user_id
     else:
         if not token:

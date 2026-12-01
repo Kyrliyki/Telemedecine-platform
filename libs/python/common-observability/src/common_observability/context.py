@@ -10,9 +10,7 @@ class RequestContext:
     correlation_id: str
 
 
-_current: ContextVar[RequestContext | None] = ContextVar(
-    "telemed_request_context", default=None
-)
+_current: ContextVar[RequestContext | None] = ContextVar("telemed_request_context", default=None)
 
 
 def set_request_context(context: RequestContext) -> object:

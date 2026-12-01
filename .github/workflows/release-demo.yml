@@ -1,0 +1,76 @@
+name: release-demo
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: false
+        default: latest
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy 
+        required: false
+        default: latest
+        type: string
+
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  COMPOSE_PROJECT_NAME: telemed-demo
+  IMAGE_TAG: ${{ inputs.tag }}
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Resolve image registry
+        run: |
+          registry="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "IMAGE_REGISTRY=$registry" >> "$GITHUB_ENV"
+          echo "Image registry: $registry"
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Prepare env
+        run: cp .env.example .env
+
+      - name: Pull published images
+        run: docker compose pull
+
+      - name: Start stack
+        run: docker compose up -d --wait --wait-timeout 600
+
+      - name: Stack status
+        if: always()
+        run: docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          curl -fsS http://localhost:3000/ > /dev/null
+          curl -fsS http://localhost:8092/actuator/health/readiness | grep -q '"status":"UP"'
+
+          code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/api/v1/users/me)"
+          test "$code" = "401"
+
+          login="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8081/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin@telemedicine.local","password":"Root123456789!"}')"
+          echo "POST /api/v1/auth/login -> $login"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v --remove-orphans

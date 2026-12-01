@@ -34,15 +34,16 @@ class AppDeps:
     presign_ttl_seconds: int = 900
     cache_ttl_seconds: int = 60
 
+
 async def require_chat_access(deps: AppDeps, actor: Actor, chat_id: UUID) -> None:
     if not await deps.chat_access.can_access(actor, chat_id):
         raise ForbiddenError("You do not have access to this chat")
 
+
 async def build_view(deps: AppDeps, info: FileInfo, *, as_download: bool = False) -> FileView:
     if info.status.value != "ready":
         return FileView(info=info)
-    
-    
+
     previewable = info.kind in {FileKind.IMAGE, FileKind.VIDEO, FileKind.AUDIO}
     download_name = info.file_name if as_download or not previewable else None
     url = await deps.storage.presigned_get(
@@ -52,6 +53,7 @@ async def build_view(deps: AppDeps, info: FileInfo, *, as_download: bool = False
     )
     expires_at = deps.clock.now() + timedelta(seconds=deps.presign_ttl_seconds)
     return FileView(info=info, download_url=url, download_url_expires_at=expires_at)
+
 
 async def build_view_from_attachment(
     deps: AppDeps,

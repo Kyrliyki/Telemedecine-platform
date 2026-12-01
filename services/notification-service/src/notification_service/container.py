@@ -30,6 +30,7 @@ from notification_service.infrastructure.messaging.handlers import register_hand
 
 logger = logging.getLogger(__name__)
 
+
 @dataclass
 class Container:
     settings: Settings
@@ -93,6 +94,7 @@ class Container:
             return True
         return all(consumer.is_healthy() for consumer in self.consumers)
 
+
 def build_container(settings: Settings) -> Container:
     db_settings = DatabaseSettings.model_validate(
         {
@@ -130,8 +132,6 @@ def build_container(settings: Settings) -> Container:
             {
                 "RABBITMQ_URL": settings.rabbitmq_url,
                 "exchange": settings.rabbitmq_notification_exchange,
-                
-                
                 "mandatory": False,
             }
         )

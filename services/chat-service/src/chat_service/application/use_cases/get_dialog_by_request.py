@@ -26,7 +26,5 @@ class GetDialogByRequest:
             raise DialogNotFoundError(f"dialog for request {request_id} not found")
         if not dialog.is_participant(user_id):
             raise NotAParticipantError()
-        items, next_cursor = await self._messages.page(
-            dialog.id, cursor=None, limit=limit
-        )
+        items, next_cursor = await self._messages.page(dialog.id, cursor=None, limit=limit)
         return dialog, items, next_cursor

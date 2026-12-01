@@ -20,6 +20,7 @@ from file_service.domain.value_objects import build_storage_key
 
 logger = logging.getLogger(__name__)
 
+
 class InitUploadUseCase:
     def __init__(self, deps: AppDeps) -> None:
         self._deps = deps
@@ -67,6 +68,7 @@ class InitUploadUseCase:
             expires_at=now + timedelta(seconds=deps.presign_ttl_seconds),
         )
 
+
 class CompleteUploadUseCase:
     def __init__(self, deps: AppDeps) -> None:
         self._deps = deps
@@ -96,7 +98,6 @@ class CompleteUploadUseCase:
                 f"maximum is {deps.policy.max_size_bytes} bytes"
             )
 
-        
         async with deps.uow_factory() as uow:
             attachment = await uow.attachments.get(command.file_id, for_update=True)
             if attachment is None or attachment.is_deleted:

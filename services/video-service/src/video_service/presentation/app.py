@@ -56,8 +56,7 @@ def create_app(
         )
 
     register_error_handlers(app)
-    
-    
+
     app.include_router(calls.router, prefix="/api/v1/calls")
     app.include_router(calls.router, prefix="/api/v1/video")
     app.include_router(webhooks.router)

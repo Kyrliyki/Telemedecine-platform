@@ -77,9 +77,7 @@ async def test_patient_cannot_book_for_someone_else(client, patient_headers):
     assert response.json()["error"]["code"] == "permission_denied"
 
 
-async def test_dual_role_books_another_doctor_with_patient_lead_time(
-    client, dual_headers, clock
-):
+async def test_dual_role_books_another_doctor_with_patient_lead_time(client, dual_headers, clock):
     other_doctor = uuid4()
     soon = clock.now() + timedelta(minutes=30)
 
@@ -125,9 +123,7 @@ async def test_dual_role_creates_for_patient_at_current_time(client, dual_header
     assert created["patient_id"] == str(PATIENT_ID)
 
 
-async def test_dual_role_cannot_book_an_appointment_with_themselves(
-    client, dual_headers, clock
-):
+async def test_dual_role_cannot_book_an_appointment_with_themselves(client, dual_headers, clock):
     start = clock.now() + timedelta(hours=2)
 
     response = await client.post(
@@ -145,9 +141,7 @@ async def test_dual_role_cannot_book_an_appointment_with_themselves(
     assert response.json()["error"]["code"] == "validation_error"
 
 
-async def test_dual_role_list_view_selects_patient_or_doctor_side(
-    client, dual_headers, clock
-):
+async def test_dual_role_list_view_selects_patient_or_doctor_side(client, dual_headers, clock):
     other_doctor = uuid4()
     patient_side = clock.now() + timedelta(hours=2)
     doctor_side = clock.now() + timedelta(hours=3)
@@ -401,6 +395,7 @@ async def test_root_redirects_to_docs(client):
 async def test_all_roles_can_list(client, make_headers, role):
     response = await client.get(API, headers=make_headers(PATIENT_ID, role))
     assert response.status_code == 200
+
 
 async def test_internal_appointment_endpoint(client, app, patient_headers):
     created = await create(client, patient_headers)

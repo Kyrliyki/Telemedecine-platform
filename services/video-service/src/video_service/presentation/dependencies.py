@@ -14,11 +14,14 @@ from video_service.domain.enums import ActorRole
 
 bearer_scheme = HTTPBearer(auto_error=False, description="JWT от AuthService")
 
+
 def get_container(request: Request) -> Container:
     container: Container = request.app.state.container
     return container
 
+
 ContainerDep = Annotated[Container, Depends(get_container)]
+
 
 async def get_actor(
     container: ContainerDep,
@@ -26,7 +29,6 @@ async def get_actor(
     request: Request,
 ) -> Actor:
     if not container.settings.auth_enabled:
-        
         identity = request.headers.get("X-Debug-User") or "dev-doctor"
         raw_roles = request.headers.get("X-Debug-Roles") or "doctor"
         roles = {
@@ -55,5 +57,6 @@ async def get_actor(
             detail="Невалидный или истёкший токен",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
 
 ActorDep = Annotated[Actor, Depends(get_actor)]

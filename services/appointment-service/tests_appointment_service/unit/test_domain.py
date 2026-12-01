@@ -159,41 +159,29 @@ def test_admin_can_manage_anything() -> None:
 
 def test_patient_must_book_at_least_one_hour_ahead() -> None:
     patient = Actor(id=uuid4(), roles=frozenset({Role.PATIENT}))
-    patient.ensure_can_schedule(
-        starts_at=NOW + timedelta(hours=1), now=NOW, mode=Role.PATIENT
-    )
+    patient.ensure_can_schedule(starts_at=NOW + timedelta(hours=1), now=NOW, mode=Role.PATIENT)
 
     with pytest.raises(ValidationError, match="1 hour"):
         patient.ensure_can_schedule(
             starts_at=NOW + timedelta(minutes=59), now=NOW, mode=Role.PATIENT
         )
     with pytest.raises(ValidationError, match="1 hour"):
-        patient.ensure_can_schedule(
-            starts_at=NOW - timedelta(days=1), now=NOW, mode=Role.PATIENT
-        )
+        patient.ensure_can_schedule(starts_at=NOW - timedelta(days=1), now=NOW, mode=Role.PATIENT)
 
 
 def test_doctor_cannot_book_in_the_past_but_may_book_soon() -> None:
     doctor = Actor(id=uuid4(), roles=frozenset({Role.DOCTOR}))
-    doctor.ensure_can_schedule(
-        starts_at=NOW + timedelta(minutes=15), now=NOW, mode=Role.DOCTOR
-    )
+    doctor.ensure_can_schedule(starts_at=NOW + timedelta(minutes=15), now=NOW, mode=Role.DOCTOR)
     doctor.ensure_can_schedule(starts_at=NOW, now=NOW, mode=Role.DOCTOR)
 
     with pytest.raises(ValidationError, match="past"):
-        doctor.ensure_can_schedule(
-            starts_at=NOW - timedelta(minutes=1), now=NOW, mode=Role.DOCTOR
-        )
+        doctor.ensure_can_schedule(starts_at=NOW - timedelta(minutes=1), now=NOW, mode=Role.DOCTOR)
 
 
 def test_admin_has_no_time_restrictions() -> None:
     admin = Actor(id=uuid4(), roles=frozenset({Role.ADMIN}))
-    admin.ensure_can_schedule(
-        starts_at=NOW - timedelta(days=30), now=NOW, mode=Role.ADMIN
-    )
-    admin.ensure_can_schedule(
-        starts_at=NOW + timedelta(minutes=1), now=NOW, mode=Role.ADMIN
-    )
+    admin.ensure_can_schedule(starts_at=NOW - timedelta(days=30), now=NOW, mode=Role.ADMIN)
+    admin.ensure_can_schedule(starts_at=NOW + timedelta(minutes=1), now=NOW, mode=Role.ADMIN)
 
 
 def test_appointment_rejects_same_patient_and_doctor() -> None:
@@ -217,13 +205,9 @@ def test_dual_role_uses_patient_lead_time_when_booking_for_self() -> None:
     mode = dual.booking_mode(patient_id=dual.id, doctor_id=doctor_id)
 
     assert mode is Role.PATIENT
-    dual.ensure_can_schedule(
-        starts_at=NOW + timedelta(hours=2), now=NOW, mode=mode
-    )
+    dual.ensure_can_schedule(starts_at=NOW + timedelta(hours=2), now=NOW, mode=mode)
     with pytest.raises(ValidationError, match="1 hour"):
-        dual.ensure_can_schedule(
-            starts_at=NOW + timedelta(minutes=30), now=NOW, mode=mode
-        )
+        dual.ensure_can_schedule(starts_at=NOW + timedelta(minutes=30), now=NOW, mode=mode)
 
 
 def test_dual_role_uses_doctor_lead_time_when_creating_for_patient() -> None:
@@ -235,9 +219,7 @@ def test_dual_role_uses_doctor_lead_time_when_creating_for_patient() -> None:
     assert mode is Role.DOCTOR
     dual.ensure_can_schedule(starts_at=NOW, now=NOW, mode=mode)
     with pytest.raises(ValidationError, match="past"):
-        dual.ensure_can_schedule(
-            starts_at=NOW - timedelta(minutes=1), now=NOW, mode=mode
-        )
+        dual.ensure_can_schedule(starts_at=NOW - timedelta(minutes=1), now=NOW, mode=mode)
 
 
 def test_user_cannot_book_an_appointment_with_themselves() -> None:

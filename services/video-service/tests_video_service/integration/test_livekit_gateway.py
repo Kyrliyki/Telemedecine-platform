@@ -11,8 +11,9 @@ from video_service.infrastructure.livekit.gateway import LiveKitGatewayAdapter
 
 pytestmark = pytest.mark.integration
 
+
 async def test_create_and_delete_room(livekit_url: str) -> None:
-    
+
     gateway = LiveKitGatewayAdapter(url=livekit_url, api_key="devkey", api_secret="secret")
     room_name = RoomName("integration_test_room")
 

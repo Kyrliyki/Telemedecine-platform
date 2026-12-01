@@ -29,9 +29,7 @@ async def file_metadata(
 ) -> dict[str, str]:
     container = request.app.state.container
     async with container.session_factory() as session:
-        result = await session.execute(
-            select(FileAttachmentModel).where(FileAttachmentModel.id == file_id)
-        )
+        result = await session.execute(select(FileAttachmentModel).where(FileAttachmentModel.id == file_id))
         attachment = result.scalar_one_or_none()
 
     if attachment is None or attachment.deleted_at is not None:

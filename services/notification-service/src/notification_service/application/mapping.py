@@ -57,11 +57,13 @@ LEGACY_VIDEO_EVENTS = {
     "video.call.ended": NotificationKind.VIDEO_CALL_ENDED,
 }
 
+
 def _as_uuid(value: Any) -> UUID | None:
     try:
         return UUID(str(value))
-    except (TypeError, ValueError, AttributeError):
+    except TypeError, ValueError, AttributeError:
         return None
+
 
 def _fmt(value: Any) -> str:
     if value is None:
@@ -75,6 +77,7 @@ def _fmt(value: Any) -> str:
         return value.strftime("%d.%m.%Y %H:%M UTC")
     return str(value)
 
+
 def _json_safe(value: Any) -> Any:
     if isinstance(value, (datetime, UUID)):
         return value.isoformat() if isinstance(value, datetime) else str(value)
@@ -83,6 +86,7 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_json_safe(item) for item in value]
     return value
+
 
 def _draft(
     envelope: EventEnvelope,
@@ -117,6 +121,7 @@ def _draft(
         correlation_id=envelope.correlation_id,
     )
 
+
 def _in_app(
     envelope: EventEnvelope,
     *,
@@ -138,6 +143,7 @@ def _in_app(
         email_enabled=False,
         in_app_enabled=in_app_enabled,
     )
+
 
 def _email(
     envelope: EventEnvelope,
@@ -162,6 +168,7 @@ def _email(
         in_app_enabled=False,
         recipient_email=recipient_email,
     )
+
 
 def contact_from_event(envelope: EventEnvelope) -> Contact | None:
     """Update the local email projection from auth events that carry an email."""
@@ -203,6 +210,7 @@ def contact_from_event(envelope: EventEnvelope) -> Contact | None:
             return Contact(user_id=str(user_id), email=str(email))
     return None
 
+
 def build_drafts(
     envelope: EventEnvelope,
     *,
@@ -215,7 +223,6 @@ def build_drafts(
     drafts: list[NotificationDraft | None] = []
     event_type = envelope.event_type
 
-    
     if event_type == AuthEventTypes.USER_REGISTERED:
         data = UserRegisteredPayload.model_validate(envelope.payload)
         drafts += [
@@ -398,9 +405,7 @@ def build_drafts(
         data = UserInvitedPayload.model_validate(envelope.payload)
         login_url = f"{frontend_url.rstrip('/')}/login"
         if data.raw_token:
-            invite_url = (
-                f"{frontend_url.rstrip('/')}/accept-invitation?token={data.raw_token}"
-            )
+            invite_url = f"{frontend_url.rstrip('/')}/accept-invitation?token={data.raw_token}"
             body = f"Примите приглашение в Telemed: {invite_url}"
         else:
             body = f"Войдите в систему: {login_url}"
@@ -448,7 +453,7 @@ def build_drafts(
                 recipient_email=data.email,
             ),
         ]
-    
+
     elif event_type == UserEventTypes.DOCTOR_VERIFIED:
         data = DoctorVerifiedPayload.model_validate(envelope.payload)
         drafts.append(
@@ -516,7 +521,6 @@ def build_drafts(
             ),
         )
 
-    
     elif event_type == AppointmentEventTypes.CREATED:
         data = AppointmentCreatedPayload.model_validate(envelope.payload)
         drafts += _appointment_drafts(
@@ -590,7 +594,6 @@ def build_drafts(
             in_app_enabled=in_app_enabled,
         )
 
-    
     elif event_type in LEGACY_APPOINTMENT_EVENTS:
         drafts += _appointment_drafts(
             envelope,
@@ -606,7 +609,6 @@ def build_drafts(
             in_app_enabled=in_app_enabled,
         )
 
-    
     elif event_type == VideoEventTypes.SESSION_CREATED:
         data = VideoSessionCreatedPayload.model_validate(envelope.payload)
         start_payload = {
@@ -656,7 +658,6 @@ def build_drafts(
             ),
         )
 
-    
     elif event_type in LEGACY_VIDEO_EVENTS:
         payload = envelope.payload
         is_started = event_type == "video.call.created"
@@ -700,6 +701,7 @@ def build_drafts(
 
     return [draft for draft in drafts if draft is not None]
 
+
 def _appointment_drafts(
     envelope: EventEnvelope,
     *,
@@ -736,9 +738,8 @@ def _appointment_drafts(
         doctor_body = f"Приём на {_fmt(starts_at)} подтверждён."
     elif kind is NotificationKind.APPOINTMENT_RESCHEDULED:
         patient_title = "Приём перенесён"
-        patient_body = (
-            f"Новое время: {_fmt(starts_at)}."
-            + (f" Предыдущее: {_fmt(previous_starts_at)}." if previous_starts_at else "")
+        patient_body = f"Новое время: {_fmt(starts_at)}." + (
+            f" Предыдущее: {_fmt(previous_starts_at)}." if previous_starts_at else ""
         )
         doctor_title, doctor_body = "Запись перенесена", f"Новое время: {_fmt(starts_at)}."
     elif kind is NotificationKind.APPOINTMENT_CANCELLED:

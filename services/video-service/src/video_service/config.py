@@ -17,25 +17,21 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    
     app_name: str = "VideoService"
     environment: Literal["local", "test", "staging", "production"] = "local"
     log_level: str = "INFO"
     docs_enabled: bool = True
     cors_origins: str = ""
 
-    
     auth_enabled: bool = True
     jwt_secret: SecretStr = SecretStr("dev-secret-change-me")
-    
-    
+
     jwt_public_key: str = ""
     jwt_jwks_url: str = ""
     jwt_algorithm: str = "HS256"
     jwt_audience: str = ""
     jwt_issuer: str = ""
 
-    
     livekit_url: str = "http://localhost:7880"
     livekit_public_url: str = "ws://localhost:7880"
     livekit_api_key: str = "devkey"
@@ -44,26 +40,19 @@ class Settings(BaseSettings):
     livekit_room_empty_timeout_seconds: int = Field(default=300, ge=0)
     livekit_departure_timeout_seconds: int = Field(default=20, ge=0)
 
-    
     appointment_service_url: str = ""
     internal_service_token: str = ""
     auth_redis_url: str = "redis://localhost:6379/0"
     auth_revocation_enabled: bool = True
 
-    
     storage_backend: Literal["memory", "postgres"] = "memory"
     database_url: str = "postgresql+psycopg://video:video@localhost:5432/video"
     db_schema: str = ""
     database_echo: bool = False
 
-    
-    
     rabbitmq_url: str = ""
     rabbitmq_exchange: str = "video.events"
 
-    
-    
-    
     redis_url: str = ""
 
     @field_validator("jwt_audience", "jwt_issuer", mode="before")
@@ -90,6 +79,7 @@ class Settings(BaseSettings):
     @property
     def jwt_secret_value(self) -> str:
         return self.jwt_secret.get_secret_value()
+
 
 @lru_cache
 def get_settings() -> Settings:

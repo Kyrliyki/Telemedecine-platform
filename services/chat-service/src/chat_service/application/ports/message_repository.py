@@ -13,8 +13,7 @@ class MessageRepository(Protocol):
         author_id: UUID,
         content: str,
         client_msg_id: UUID,
-    ) -> tuple[Message, bool]:  
-        ...
+    ) -> tuple[Message, bool]: ...
     async def page(
         self,
         dialog_id: UUID,
