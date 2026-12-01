@@ -37,7 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      
+      - name: Check inputs
+        run: |
+          echo "SERVICE='$SERVICE'"
+          echo "SERVICE_DIR='$SERVICE_DIR'"
+          test -n "$SERVICE" || { echo "::error::SERVICE is empty"; exit 1; }
+          test -d "$SERVICE_DIR" || { echo "::error::$SERVICE_DIR not found"; exit 1; }
+          
       - name: Resolve image registry
         run: |
           registry="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
@@ -73,7 +79,7 @@ jobs:
 
       - name: Start compose demo
         if: inputs.demo == 'compose'
-        run: docker compose up -d --wait --wait-timeout 300 "$SERVICE"
+        run: docker compose up -d --wait --wait-timeout 300 --no-build --pull never "$SERVICE"
 
       - name: Start redis for gateway demo
         if: inputs.demo == 'gateway'
