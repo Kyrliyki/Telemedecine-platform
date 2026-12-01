@@ -37,7 +37,7 @@ async def readiness(container: ContainerDep) -> JSONResponse:
         checks["redis"] = "disabled"
 
     if container.publisher is not None:
-        checks["rabbitmq"] = "ok" if container.broker_connected else "unavailable"
+        checks["rabbitmq"] = "ok" if await container.ensure_broker_connected() else "unavailable"
     else:
         checks["rabbitmq"] = "disabled"
 
@@ -50,7 +50,7 @@ async def readiness(container: ContainerDep) -> JSONResponse:
         status = "ok"
 
     return JSONResponse(
-        status_code=200 if database_ok else 503,
+        status_code=200 if status == "ok" else 503,
         content={
             "status": status,
             "service": settings.app_name,

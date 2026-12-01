@@ -7,6 +7,7 @@ unit/API tests.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -56,9 +57,11 @@ from appointment.infrastructure.user_directory import (
 
 logger = get_logger(__name__)
 
+
 class SystemClock:
     def now(self) -> datetime:
         return datetime.now(UTC)
+
 
 @dataclass
 class Container:
@@ -75,7 +78,6 @@ class Container:
     relay: OutboxRelay | None = None
     managed: bool = False
 
-    
     create_appointment: CreateAppointment = field(init=False)
     get_appointment: GetAppointment = field(init=False)
     list_appointments: ListAppointments = field(init=False)
@@ -95,9 +97,7 @@ class Container:
         self.get_appointment = GetAppointment(factory, cache, clock)
         self.list_appointments = ListAppointments(factory, cache, clock)
         self.confirm_appointment = ConfirmAppointment(factory, cache, clock, schedule)
-        self.reschedule_appointment = RescheduleAppointment(
-            factory, cache, clock, schedule, users
-        )
+        self.reschedule_appointment = RescheduleAppointment(factory, cache, clock, schedule, users)
         self.cancel_appointment = CancelAppointment(factory, cache, clock, schedule)
         self.complete_appointment = CompleteAppointment(factory, cache, clock)
         self.mark_no_show = MarkNoShow(factory, cache, clock)
@@ -140,9 +140,21 @@ class Container:
             return True
         return await self.cache.ping()
 
+    async def ensure_broker_connected(self) -> bool:
+        if self.publisher is None:
+            return False
+        if self.publisher.connected:
+            return True
+        try:
+            await asyncio.wait_for(self.publisher.connect(), timeout=2.0)
+            return True
+        except BrokerUnavailable:
+            return False
+
     @property
     def broker_connected(self) -> bool:
         return self.publisher.connected if self.publisher is not None else False
+
 
 def build_container(settings: Settings) -> Container:
     engine_kwargs: dict[str, object] = {
@@ -153,7 +165,6 @@ def build_container(settings: Settings) -> Container:
         engine_kwargs["pool_size"] = settings.db_pool_size
         engine_kwargs["max_overflow"] = settings.db_max_overflow
     if settings.db_schema:
-        
         engine_kwargs["connect_args"] = {
             "options": f"-c search_path={settings.db_schema}",
         }
