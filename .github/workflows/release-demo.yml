@@ -20,10 +20,6 @@ permissions:
   contents: read
   packages: read
 
-concurrency:
-  group: release-demo
-  cancel-in-progress: true
-
 env:
   COMPOSE_PROJECT_NAME: telemed-demo
   IMAGE_TAG: ${{ inputs.tag }}
