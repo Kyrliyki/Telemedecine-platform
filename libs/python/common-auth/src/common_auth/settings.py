@@ -19,7 +19,7 @@ class JwtAuthSettings(BaseSettings):
             "JWKS_URL",
         ),
     )
-    
+
     public_key: str | None = Field(
         default=None,
         validation_alias=AliasChoices(

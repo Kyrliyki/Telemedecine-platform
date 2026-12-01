@@ -34,8 +34,6 @@ async def room_membership(room_id: UUID, user_id: UUID, request: Request) -> dic
 
 
 @router.get("/v1/chats/{room_id}/members/{user_id}")
-async def legacy_room_membership(
-    room_id: UUID, user_id: UUID, request: Request
-) -> dict[str, bool]:
+async def legacy_room_membership(room_id: UUID, user_id: UUID, request: Request) -> dict[str, bool]:
     """Backwards-compatible path used by the first FileService client."""
     return await _membership(request, room_id, user_id)

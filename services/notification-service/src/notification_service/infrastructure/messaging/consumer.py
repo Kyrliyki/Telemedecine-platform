@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 EventHandler = Callable[[EventEnvelope], Awaitable[None]]
 
+
 def _header(headers: dict[str, Any], name: str) -> str | None:
     value = headers.get(name)
     if value is None:
@@ -35,6 +36,7 @@ def _header(headers: dict[str, Any], name: str) -> str | None:
     if value is None:
         return None
     return value.decode("utf-8") if isinstance(value, bytes) else str(value)
+
 
 def _parse_datetime(value: Any) -> datetime:
     if isinstance(value, datetime):
@@ -45,6 +47,7 @@ def _parse_datetime(value: Any) -> datetime:
         except ValueError:
             pass
     return datetime.now(UTC)
+
 
 def parse_message(message: Any) -> EventEnvelope | None:
     """Parse a canonical or legacy AMQP message into the common envelope."""
@@ -57,16 +60,12 @@ def parse_message(message: Any) -> EventEnvelope | None:
 
     try:
         data = json.loads(body.decode("utf-8")) if body else {}
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         return None
     if not isinstance(data, dict):
         return None
 
-    event_type = (
-        _header(headers, "type")
-        or data.get("event_type")
-        or data.get("event_name")
-    )
+    event_type = _header(headers, "type") or data.get("event_type") or data.get("event_name")
     if not event_type:
         return None
 
@@ -74,14 +73,11 @@ def parse_message(message: Any) -> EventEnvelope | None:
     event_id: UUID
     try:
         event_id = UUID(str(event_id_raw))
-    except (TypeError, ValueError):
-        
+    except TypeError, ValueError:
         event_id = uuid5(NAMESPACE_URL, f"{event_type}:{body!r}")
 
     payload = data.get("payload")
     if not isinstance(payload, dict):
-        
-        
         data_field = data.get("data")
         if isinstance(data_field, dict):
             payload = data_field
@@ -89,7 +85,8 @@ def parse_message(message: Any) -> EventEnvelope | None:
             payload = {
                 key: value
                 for key, value in data.items()
-                if key not in {
+                if key
+                not in {
                     "event_id",
                     "event_type",
                     "event_name",
@@ -110,6 +107,7 @@ def parse_message(message: Any) -> EventEnvelope | None:
         payload=payload,
         version=int(data.get("version") or 1),
     )
+
 
 class HybridRabbitConsumer:
     def __init__(

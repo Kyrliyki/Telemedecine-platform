@@ -64,7 +64,7 @@ class Settings(BaseSettings):
 
     chat_service_url: str = "http://chat-service:8085"
     internal_api_token: str = ""
-    
+
     chat_access_allow_all: bool = False
 
     @property
@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     def allowed_content_type_set(self) -> frozenset[str] | None:
         values = {value.strip().lower() for value in self.allowed_content_types.split(",") if value.strip()}
         return frozenset(values) if values else None
+
 
 @lru_cache
 def get_settings() -> Settings:

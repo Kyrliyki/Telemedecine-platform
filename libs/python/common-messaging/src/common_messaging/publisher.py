@@ -15,8 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 class EventPublisher(Protocol):
-    async def publish(self, envelope: EventEnvelope) -> None:
-        ...
+    async def publish(self, envelope: EventEnvelope) -> None: ...
 
 
 class RabbitEventPublisher:

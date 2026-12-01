@@ -41,7 +41,7 @@ class SendMessage:
         author_id: UUID,
         content: str,
         client_msg_id: UUID | None = None,
-    ) -> tuple[Message, bool]:  
+    ) -> tuple[Message, bool]:
         if not await self._rate_limiter.check(author_id):
             raise RateLimitedError()
 

@@ -46,6 +46,7 @@ logger = logging.getLogger(__name__)
 
 UoWFactory = Callable[[], UnitOfWork]
 
+
 def _conflict_message(conflict: Appointment, *, patient_id: UUID, doctor_id: UUID) -> str:
     patient_busy = conflict.patient_id == patient_id
     doctor_busy = conflict.doctor_id == doctor_id
@@ -54,6 +55,7 @@ def _conflict_message(conflict: Appointment, *, patient_id: UUID, doctor_id: UUI
     if patient_busy:
         return "the patient already has another appointment at this time"
     return "the doctor is already booked for this time window"
+
 
 class _BaseUseCase:
     def __init__(
@@ -96,6 +98,7 @@ class _BaseUseCase:
 
     async def _invalidate_cache(self, appointment_id: UUID) -> None:
         await self._cache.delete(cache_key(appointment_id))
+
 
 class CreateAppointment(_BaseUseCase):
     """Book a new consultation slot."""
@@ -155,6 +158,7 @@ class CreateAppointment(_BaseUseCase):
 
         return appointment
 
+
 class GetAppointment(_BaseUseCase):
     """Read one appointment (cache-aside through Redis)."""
 
@@ -164,7 +168,7 @@ class GetAppointment(_BaseUseCase):
         if isinstance(cached, dict):
             try:
                 appointment = appointment_from_dict(cached)
-            except (KeyError, TypeError, ValueError):
+            except KeyError, TypeError, ValueError:
                 await self._cache.delete(key)
             else:
                 actor.ensure_can_view(appointment)
@@ -176,6 +180,7 @@ class GetAppointment(_BaseUseCase):
         actor.ensure_can_view(appointment)
         await self._cache.set_json(key, appointment_to_dict(appointment))
         return appointment
+
 
 class ListAppointments(_BaseUseCase):
     """List appointments visible to the caller with filters and pagination."""
@@ -204,8 +209,6 @@ class ListAppointments(_BaseUseCase):
         elif actor.is_doctor and not actor.is_patient:
             query = replace(query, doctor_id=actor.id, patient_id=None)
         else:
-            
-            
             query = replace(query, doctor_id=actor.id, patient_id=None)
 
         async with self._uow_factory() as uow:
@@ -226,6 +229,7 @@ class ListAppointments(_BaseUseCase):
                 starts_before=query.starts_before,
             )
         return items, total
+
 
 class ConfirmAppointment(_BaseUseCase):
     """Doctor accepts a requested appointment."""
@@ -250,6 +254,7 @@ class ConfirmAppointment(_BaseUseCase):
             raise
         await self._invalidate_cache(appointment_id)
         return appointment
+
 
 class RescheduleAppointment(_BaseUseCase):
     """Move an active appointment to a new time window."""
@@ -306,6 +311,7 @@ class RescheduleAppointment(_BaseUseCase):
         await self._release_slot_quietly(appointment_id)
         return appointment
 
+
 class CancelAppointment(_BaseUseCase):
     """Cancel a future appointment."""
 
@@ -322,6 +328,7 @@ class CancelAppointment(_BaseUseCase):
         await self._release_slot_quietly(appointment_id)
         return appointment
 
+
 class CompleteAppointment(_BaseUseCase):
     """Mark a confirmed appointment as completed."""
 
@@ -336,6 +343,7 @@ class CompleteAppointment(_BaseUseCase):
             await uow.commit()
         await self._invalidate_cache(appointment_id)
         return appointment
+
 
 class MarkNoShow(_BaseUseCase):
     """Doctor marks that the patient did not join."""

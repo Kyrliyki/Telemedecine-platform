@@ -11,6 +11,7 @@ from tests_file_service.fakes import build_fake_context
 
 API = "/api/v1"
 
+
 async def upload(
     client: httpx.AsyncClient,
     chat_id: UUID,
@@ -24,6 +25,7 @@ async def upload(
         files={"file": (name, data, content_type)},
         headers=headers,
     )
+
 
 async def test_upload_history_and_delete(api: ApiClient) -> None:
     chat_id = uuid4()
@@ -63,6 +65,7 @@ async def test_upload_history_and_delete(api: ApiClient) -> None:
     assert (await api.client.get(f"{API}/files/{file_id}")).status_code == 404
     assert (await api.client.get(f"{API}/chats/{chat_id}/files")).json()["items"] == []
 
+
 async def test_pagination_cursor(api: ApiClient) -> None:
     chat_id = uuid4()
     ids = []
@@ -83,6 +86,7 @@ async def test_pagination_cursor(api: ApiClient) -> None:
     invalid = await api.client.get(f"{API}/chats/{chat_id}/files?limit=2&cursor=not-a-cursor")
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "validation_error"
+
 
 async def test_presigned_upload_flow(api: ApiClient) -> None:
     chat_id = uuid4()
@@ -108,13 +112,13 @@ async def test_presigned_upload_flow(api: ApiClient) -> None:
     assert completed.json()["status"] == "ready"
     assert completed.json()["size_bytes"] == 4
 
-    
     second = await api.client.post(
         f"{API}/chats/{chat_id}/uploads",
         json={"file_name": "missing.pdf", "content_type": "application/pdf", "size_bytes": 10},
     )
     conflict = await api.client.post(f"{API}/files/{second.json()['file']['id']}/complete", json={})
     assert conflict.status_code == 409
+
 
 async def test_upload_validation_errors() -> None:
     context = build_fake_context(max_size_bytes=10, allowed_content_types=frozenset({"image/*"}))
@@ -136,6 +140,7 @@ async def test_upload_validation_errors() -> None:
         empty = await upload(client, uuid4(), data=b"", name="empty.png", content_type="image/png")
         assert empty.status_code == 422
 
+
 async def test_chat_access_denied() -> None:
     context = build_fake_context(allowed=False)
     app = __import__("file_service.presentation.app", fromlist=["create_app"]).create_app(
@@ -146,6 +151,7 @@ async def test_chat_access_denied() -> None:
         response = await upload(client, uuid4())
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "forbidden"
+
 
 async def test_only_uploader_can_delete(api: ApiClient) -> None:
     chat_id = uuid4()
@@ -162,6 +168,7 @@ async def test_only_uploader_can_delete(api: ApiClient) -> None:
     allowed = await api.client.delete(f"{API}/files/{file_id}", headers={"X-User-Id": str(uploader)})
     assert allowed.status_code == 204
 
+
 async def test_me_and_health(api: ApiClient) -> None:
     me = await api.client.get(f"{API}/me")
     assert me.status_code == 200
@@ -176,6 +183,7 @@ async def test_me_and_health(api: ApiClient) -> None:
     assert ready.status_code == 200
     assert ready.json()["status"] == "ok"
 
+
 async def test_openapi(api: ApiClient) -> None:
     schema = await api.client.get("/openapi.json")
     assert schema.status_code == 200
@@ -183,6 +191,7 @@ async def test_openapi(api: ApiClient) -> None:
     assert "/api/v1/chats/{chat_id}/files" in paths
     assert "/api/v1/chats/{chat_id}/uploads" in paths
     assert "/api/v1/files/{file_id}/complete" in paths
+
 
 async def test_requires_bearer_when_auth_enabled() -> None:
     context = build_fake_context()

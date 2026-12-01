@@ -34,8 +34,10 @@ def create_dlq_router(
 
     def authorize(request: Request) -> None:
         provided = request.headers.get(header_name)
-        if not internal_token or provided is None or not hmac.compare_digest(
-            internal_token, provided
+        if (
+            not internal_token
+            or provided is None
+            or not hmac.compare_digest(internal_token, provided)
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

@@ -86,7 +86,7 @@ class RedisFileCache(FileCache):
                 message_id=UUID(data["message_id"]) if data.get("message_id") else None,
                 created_at=datetime.fromisoformat(data["created_at"]),
             )
-        except (KeyError, ValueError, TypeError):
+        except KeyError, ValueError, TypeError:
             logger.warning("invalid cached file metadata, ignoring", extra={"file_id": str(file_id)})
             return None
 

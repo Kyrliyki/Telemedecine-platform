@@ -10,6 +10,7 @@ from file_service.domain.exceptions import NotFoundError
 
 logger = logging.getLogger(__name__)
 
+
 class DeleteFileUseCase:
     def __init__(self, deps: AppDeps) -> None:
         self._deps = deps
@@ -37,6 +38,5 @@ class DeleteFileUseCase:
         try:
             await deps.storage.delete(attachment.storage_key)
         except Exception:
-            
             logger.warning("failed to delete storage object %s", attachment.storage_key, exc_info=True)
         return True

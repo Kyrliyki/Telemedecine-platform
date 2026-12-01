@@ -35,6 +35,7 @@ from video_service.domain.value_objects import RoomName
 
 logger = logging.getLogger(__name__)
 
+
 class CreateCallUseCase:
     """Создаёт комнату в LiveKit и сохраняет звонок.
 
@@ -97,9 +98,6 @@ class CreateCallUseCase:
                 await uow.calls.add(call)
                 await uow.commit()
         except CallAlreadyExistsError:
-            
-            
-            
             await self._delete_room_best_effort(call.room_name)
             existing = await self._find_current(actor, command.appointment_id, doctor_id)
             if existing is not None:
@@ -109,8 +107,6 @@ class CreateCallUseCase:
                 )
             raise
         except Exception:
-            
-            
             await self._delete_room_best_effort(call.room_name)
             raise
 
@@ -203,7 +199,6 @@ class CreateCallUseCase:
         try:
             await self._notifier.notify_started(call)
         except Exception:
-            
             logger.exception("call.create.notify_failed", extra={"call_id": call.id})
 
     async def _publish_created(self, call: Call) -> None:
@@ -218,6 +213,4 @@ class CreateCallUseCase:
         try:
             await self._publisher.publish(event)
         except Exception:
-            
-            
             logger.exception("call.created.event_publish_failed", extra={"call_id": str(call.id)})

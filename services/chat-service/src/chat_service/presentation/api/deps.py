@@ -13,7 +13,6 @@ async def current_user(
 ) -> UUID:
     settings = get_settings()
 
-    
     if settings.auth_disabled:
         return x_test_user_id or settings.test_user_id
 
@@ -25,5 +24,6 @@ async def current_user(
     except ValueError as e:
         raise HTTPException(401, str(e)) from e
     return UUID(payload.subject)
+
 
 CurrentUser = Annotated[UUID, Depends(current_user)]

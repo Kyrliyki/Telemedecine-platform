@@ -50,9 +50,7 @@ async def run_async_migrations() -> None:
     section = config.get_section(config.config_ini_section, {})
     section["sqlalchemy.url"] = settings.database_url
     connect_args = (
-        {"server_settings": {"search_path": settings.db_schema}}
-        if settings.db_schema
-        else {}
+        {"server_settings": {"search_path": settings.db_schema}} if settings.db_schema else {}
     )
     connectable = async_engine_from_config(
         section,

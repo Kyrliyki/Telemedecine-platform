@@ -117,9 +117,7 @@ async def test_presigned_put_get_roundtrip(minio_container) -> None:
     key = f"tests/presigned-{uuid.uuid4()}.txt"
     content = b"presigned upload payload"
     try:
-        put_url = await storage.presigned_put(
-            key, content_type="text/plain", ttl_seconds=60
-        )
+        put_url = await storage.presigned_put(key, content_type="text/plain", ttl_seconds=60)
         async with httpx.AsyncClient() as client:
             uploaded = await client.put(
                 put_url,

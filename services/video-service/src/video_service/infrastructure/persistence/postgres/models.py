@@ -12,10 +12,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 class Base(DeclarativeBase):
     pass
 
+
 class CallModel(Base):
     __tablename__ = "calls"
-    
-    
+
     __table_args__ = (
         Index(
             "uq_calls_active_appointment",

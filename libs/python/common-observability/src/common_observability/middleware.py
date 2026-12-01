@@ -44,7 +44,5 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
             response.headers["X-Correlation-Id"] = correlation_id
             return response
         finally:
-            structlog.contextvars.unbind_contextvars(
-                "request_id", "correlation_id"
-            )
+            structlog.contextvars.unbind_contextvars("request_id", "correlation_id")
             reset_request_context(token)

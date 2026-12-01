@@ -10,6 +10,7 @@ class Role(StrEnum):
     DOCTOR = "doctor"
     ADMIN = "admin"
 
+
 class AppointmentStatus(StrEnum):
     """Lifecycle of an appointment."""
 
@@ -18,6 +19,7 @@ class AppointmentStatus(StrEnum):
     CANCELLED = "cancelled"
     COMPLETED = "completed"
     NO_SHOW = "no_show"
+
 
 TERMINAL_STATUSES: frozenset[AppointmentStatus] = frozenset(
     {

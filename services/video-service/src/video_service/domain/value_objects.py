@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 _ROOM_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
+
 @dataclass(frozen=True, slots=True)
 class CallId:
     """Идентификатор звонка."""
@@ -28,6 +29,7 @@ class CallId:
     def __str__(self) -> str:
         return str(self.value)
 
+
 @dataclass(frozen=True, slots=True)
 class RoomName:
     """Имя комнаты LiveKit. Допустимые символы: A-Z, a-z, 0-9, ``_`` и ``-``."""
@@ -42,11 +44,12 @@ class RoomName:
 
     @classmethod
     def for_call(cls, call_id: CallId) -> RoomName:
-        
+
         return cls(f"call_{call_id.value.hex}")
 
     def __str__(self) -> str:
         return self.value
+
 
 @dataclass(frozen=True, slots=True)
 class ParticipantIdentity:

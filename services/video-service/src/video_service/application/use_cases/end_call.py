@@ -18,6 +18,7 @@ from video_service.domain.value_objects import CallId, RoomName
 
 logger = logging.getLogger(__name__)
 
+
 class EndCallUseCase:
     """Завершает звонок и (best-effort) удаляет комнату из LiveKit.
 
@@ -64,7 +65,6 @@ class EndCallUseCase:
         try:
             await self._livekit.delete_room(room_name=room_name)
         except Exception:
-            
             logger.exception(
                 "call.end.room_delete_failed",
                 extra={"call_id": view.id, "room_name": room_name.value},

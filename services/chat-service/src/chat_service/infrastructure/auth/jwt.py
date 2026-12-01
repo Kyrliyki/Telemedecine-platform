@@ -29,8 +29,7 @@ class JwtValidator:
             issuer=s.jwt_issuer or "auth-service",
             audience=s.jwt_audience or "telemedicine",
             jwk_set_uri=s.jwt_jwks_url or None,
-            public_key=s.jwt_public_key.replace("\\n", "\n").strip()
-            or (s.jwt_secret or None),
+            public_key=s.jwt_public_key.replace("\\n", "\n").strip() or (s.jwt_secret or None),
             algorithms=[s.jwt_algorithm],
         )
         self._revocation = (

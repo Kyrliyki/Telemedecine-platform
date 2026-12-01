@@ -21,6 +21,7 @@ config.set_main_option("sqlalchemy.url", sync_database_url)
 target_metadata = Base.metadata
 _schema = settings.db_schema or None
 
+
 def run_migrations_offline() -> None:
     context.configure(
         url=config.get_main_option("sqlalchemy.url"),
@@ -34,12 +35,9 @@ def run_migrations_offline() -> None:
     with context.begin_transaction():
         context.run_migrations()
 
+
 def run_migrations_online() -> None:
-    connect_args = (
-        {"options": f"-c search_path={settings.db_schema}"}
-        if settings.db_schema
-        else {}
-    )
+    connect_args = {"options": f"-c search_path={settings.db_schema}"} if settings.db_schema else {}
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
@@ -56,6 +54,7 @@ def run_migrations_online() -> None:
         )
         with context.begin_transaction():
             context.run_migrations()
+
 
 if context.is_offline_mode():
     run_migrations_offline()

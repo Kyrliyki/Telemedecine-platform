@@ -62,9 +62,10 @@ USER_EVENTS = (
     UserEventTypes.DOCTOR_REJECTED,
 )
 
+
 def register_handlers(router: EventRouter, ingest: IngestEventUseCase) -> None:
     async def handle(envelope: EventEnvelope) -> None:
-        
+
         logger.info(
             "notification.event_received type=%s event_id=%s",
             envelope.event_type,

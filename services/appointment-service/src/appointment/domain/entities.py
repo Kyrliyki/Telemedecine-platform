@@ -18,6 +18,7 @@ MAX_DURATION = timedelta(hours=4)
 
 MAX_REASON_LENGTH = 500
 
+
 def ensure_utc(value: datetime) -> datetime:
     """Return a timezone-aware UTC datetime or raise a domain error."""
     if value.tzinfo is None or value.utcoffset() is None:
@@ -25,6 +26,7 @@ def ensure_utc(value: datetime) -> datetime:
             "datetime must include a timezone (ISO 8601, e.g. 2026-12-01T10:00:00Z)"
         )
     return value.astimezone(UTC)
+
 
 def _validate_window(
     starts_at: datetime,
@@ -48,6 +50,7 @@ def _validate_window(
 
     return starts_at, ends_at
 
+
 def _validate_reason(reason: str) -> str:
     reason = " ".join(reason.split())
     if len(reason) < 3:
@@ -55,6 +58,7 @@ def _validate_reason(reason: str) -> str:
     if len(reason) > MAX_REASON_LENGTH:
         raise ValidationError(f"reason must not exceed {MAX_REASON_LENGTH} characters")
     return reason
+
 
 @dataclass(slots=True)
 class Appointment:
@@ -99,8 +103,6 @@ class Appointment:
             created_at=now,
             updated_at=now,
         )
-
-    
 
     def confirm(self, *, now: datetime) -> None:
         """Doctor accepts the requested appointment."""
@@ -154,8 +156,6 @@ class Appointment:
             raise InvalidTransition("cannot mark no-show before the appointment starts")
         self.status = AppointmentStatus.NO_SHOW
         self._touch(now)
-
-    
 
     def _touch(self, now: datetime) -> None:
         self.updated_at = ensure_utc(now)

@@ -27,6 +27,7 @@ def _to_dialog(m: DialogModel, parts: list[DialogParticipantModel]) -> Dialog:
         updated_at=m.updated_at,
     )
 
+
 class SqlDialogRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
@@ -72,22 +73,27 @@ class SqlDialogRepository:
         res = await self._s.execute(stmt)
         inserted_id = res.scalar_one_or_none()
         created = inserted_id is not None
-        dialog_id = inserted_id or (
-            await self._s.execute(
-                select(DialogModel.id).where(DialogModel.request_id == request_id)
-            )
-        ).scalar_one()
+        dialog_id = (
+            inserted_id
+            or (
+                await self._s.execute(
+                    select(DialogModel.id).where(DialogModel.request_id == request_id)
+                )
+            ).scalar_one()
+        )
 
         if created and participants:
             await self._s.execute(
                 pg_insert(DialogParticipantModel)
-                .values([
-                    {"dialog_id": dialog_id, "user_id": p.user_id, "role": p.role}
-                    for p in participants
-                ])
+                .values(
+                    [
+                        {"dialog_id": dialog_id, "user_id": p.user_id, "role": p.role}
+                        for p in participants
+                    ]
+                )
                 .on_conflict_do_nothing()
             )
-            
+
             await self._s.execute(
                 pg_insert(DialogUserStateModel)
                 .values([{"dialog_id": dialog_id, "user_id": p.user_id} for p in participants])
@@ -152,10 +158,12 @@ class SqlDialogRepository:
             )
         )
         await self._s.execute(
-            pg_insert(DialogParticipantModel).values([
-                {"dialog_id": dialog_id, "user_id": p.user_id, "role": p.role}
-                for p in participants
-            ])
+            pg_insert(DialogParticipantModel).values(
+                [
+                    {"dialog_id": dialog_id, "user_id": p.user_id, "role": p.role}
+                    for p in participants
+                ]
+            )
         )
         await self._s.commit()
         d = await self.get(dialog_id)
@@ -169,9 +177,7 @@ class SqlDialogRepository:
         await self._s.commit()
 
     async def delete(self, dialog_id: uuid.UUID) -> bool:
-        result = await self._s.execute(
-            delete(DialogModel).where(DialogModel.id == dialog_id)
-        )
+        result = await self._s.execute(delete(DialogModel).where(DialogModel.id == dialog_id))
         await self._s.commit()
         return bool(result.rowcount)
 
@@ -183,25 +189,43 @@ class SqlDialogRepository:
             .limit(1)
         )
         m = r.scalar_one_or_none()
-        return Message(
-            id=m.id, dialog_id=m.dialog_id, author_id=m.author_id, content=m.content,
-            client_msg_id=m.client_msg_id, created_at=m.created_at,
-            edited_at=m.edited_at, deleted_at=m.deleted_at,
-        ) if m else None
+        return (
+            Message(
+                id=m.id,
+                dialog_id=m.dialog_id,
+                author_id=m.author_id,
+                content=m.content,
+                client_msg_id=m.client_msg_id,
+                created_at=m.created_at,
+                edited_at=m.edited_at,
+                deleted_at=m.deleted_at,
+            )
+            if m
+            else None
+        )
+
 
 class SqlMessageRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
     async def save(
-        self, *, message_id: uuid.UUID, dialog_id: uuid.UUID, author_id: uuid.UUID,
-        content: str, client_msg_id: uuid.UUID,
+        self,
+        *,
+        message_id: uuid.UUID,
+        dialog_id: uuid.UUID,
+        author_id: uuid.UUID,
+        content: str,
+        client_msg_id: uuid.UUID,
     ) -> tuple[Message, bool]:
         stmt = (
             pg_insert(MessageModel)
             .values(
-                id=message_id, dialog_id=dialog_id, author_id=author_id,
-                content=content, client_msg_id=client_msg_id,
+                id=message_id,
+                dialog_id=dialog_id,
+                author_id=author_id,
+                content=content,
+                client_msg_id=client_msg_id,
             )
             .on_conflict_do_nothing(constraint="uq_message_dedup")
             .returning(MessageModel.id)
@@ -210,10 +234,14 @@ class SqlMessageRepository:
         await self._s.commit()
         if inserted is not None:
             return Message(
-                id=inserted, dialog_id=dialog_id, author_id=author_id, content=content,
-                client_msg_id=client_msg_id, created_at=datetime.now(UTC),
+                id=inserted,
+                dialog_id=dialog_id,
+                author_id=author_id,
+                content=content,
+                client_msg_id=client_msg_id,
+                created_at=datetime.now(UTC),
             ), True
-        
+
         r = await self._s.execute(
             select(MessageModel).where(
                 MessageModel.dialog_id == dialog_id,
@@ -223,14 +251,25 @@ class SqlMessageRepository:
         )
         m = r.scalar_one()
         return Message(
-            id=m.id, dialog_id=m.dialog_id, author_id=m.author_id, content=m.content,
-            client_msg_id=m.client_msg_id, created_at=m.created_at,
-            edited_at=m.edited_at, deleted_at=m.deleted_at,
+            id=m.id,
+            dialog_id=m.dialog_id,
+            author_id=m.author_id,
+            content=m.content,
+            client_msg_id=m.client_msg_id,
+            created_at=m.created_at,
+            edited_at=m.edited_at,
+            deleted_at=m.deleted_at,
         ), False
 
     async def page(
-        self, dialog_id: uuid.UUID, *, cursor: uuid.UUID | None, limit: int,
-        before=None, after=None, since: uuid.UUID | None = None,
+        self,
+        dialog_id: uuid.UUID,
+        *,
+        cursor: uuid.UUID | None,
+        limit: int,
+        before=None,
+        after=None,
+        since: uuid.UUID | None = None,
     ) -> tuple[list[Message], uuid.UUID | None]:
         q = select(MessageModel).where(
             MessageModel.dialog_id == dialog_id, MessageModel.deleted_at.is_(None)
@@ -255,10 +294,16 @@ class SqlMessageRepository:
         rows = rows[:limit]
         return [
             Message(
-                id=m.id, dialog_id=m.dialog_id, author_id=m.author_id, content=m.content,
-                client_msg_id=m.client_msg_id, created_at=m.created_at,
-                edited_at=m.edited_at, deleted_at=m.deleted_at,
-            ) for m in rows
+                id=m.id,
+                dialog_id=m.dialog_id,
+                author_id=m.author_id,
+                content=m.content,
+                client_msg_id=m.client_msg_id,
+                created_at=m.created_at,
+                edited_at=m.edited_at,
+                deleted_at=m.deleted_at,
+            )
+            for m in rows
         ], next_cursor
 
     async def get(self, message_id: uuid.UUID) -> Message | None:
@@ -267,9 +312,14 @@ class SqlMessageRepository:
         if not m:
             return None
         return Message(
-            id=m.id, dialog_id=m.dialog_id, author_id=m.author_id, content=m.content,
-            client_msg_id=m.client_msg_id, created_at=m.created_at,
-            edited_at=m.edited_at, deleted_at=m.deleted_at,
+            id=m.id,
+            dialog_id=m.dialog_id,
+            author_id=m.author_id,
+            content=m.content,
+            client_msg_id=m.client_msg_id,
+            created_at=m.created_at,
+            edited_at=m.edited_at,
+            deleted_at=m.deleted_at,
         )
 
     async def edit(self, message_id: uuid.UUID, content: str) -> Message:
@@ -285,11 +335,10 @@ class SqlMessageRepository:
 
     async def soft_delete(self, message_id: uuid.UUID) -> None:
         await self._s.execute(
-            update(MessageModel)
-            .where(MessageModel.id == message_id)
-            .values(deleted_at=func.now())
+            update(MessageModel).where(MessageModel.id == message_id).values(deleted_at=func.now())
         )
         await self._s.commit()
+
 
 class SqlDialogStateRepository:
     def __init__(self, session: AsyncSession) -> None:

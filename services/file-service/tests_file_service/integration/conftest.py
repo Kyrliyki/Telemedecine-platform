@@ -16,12 +16,15 @@ def _docker_available() -> bool:
         return False
     return True
 
+
 DOCKER_AVAILABLE = _docker_available()
+
 
 @pytest.fixture(scope="session", autouse=True)
 def require_docker() -> None:
     if not DOCKER_AVAILABLE:
         pytest.skip("Docker is required for integration tests (Testcontainers)")
+
 
 @pytest.fixture(scope="session")
 def postgres_container() -> PostgresContainer:
@@ -34,14 +37,15 @@ def postgres_container() -> PostgresContainer:
     ) as postgres:
         yield postgres
 
+
 @pytest.fixture(scope="session")
 def database_url(postgres_container: PostgresContainer) -> str:
     return postgres_container.get_connection_url()
 
+
 @pytest.fixture(scope="session")
 def minio_container() -> MinioContainer:
-    
-    
+
     container = MinioContainer(
         image="bitnamilegacy/minio:latest",
         access_key="minioadmin",

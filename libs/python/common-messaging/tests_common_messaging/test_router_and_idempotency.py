@@ -18,12 +18,8 @@ def test_router_dispatches_exact_and_glob_handlers() -> None:
         received.append(envelope.event_type)
 
     async def run() -> None:
-        assert await router.dispatch(
-            EventEnvelope(event_type=AuthEventTypes.USER_BLOCKED)
-        )
-        assert await router.dispatch(
-            EventEnvelope(event_type=AppointmentEventTypes.CREATED)
-        )
+        assert await router.dispatch(EventEnvelope(event_type=AuthEventTypes.USER_BLOCKED))
+        assert await router.dispatch(EventEnvelope(event_type=AppointmentEventTypes.CREATED))
         assert not await router.dispatch(EventEnvelope(event_type="other.event.v1"))
 
     asyncio.run(run())

@@ -29,12 +29,14 @@ APPOINTMENT_ID = uuid.UUID(int=42)
 PATIENT_ID = uuid.UUID(int=7)
 DOCTOR_ID = uuid.UUID(int=8)
 
+
 class FakeAppointments:
     def __init__(self, info: AppointmentInfo | None) -> None:
         self._info = info
 
     async def get(self, appointment_id: uuid.UUID) -> AppointmentInfo | None:
         return self._info
+
 
 def appointment(status: str = "CONFIRMED") -> AppointmentInfo:
     return AppointmentInfo(
@@ -44,6 +46,7 @@ def appointment(status: str = "CONFIRMED") -> AppointmentInfo:
         status=status,
     )
 
+
 def command(**overrides) -> CreateCallCommand:
     params = {
         "appointment_id": APPOINTMENT_ID,
@@ -51,6 +54,7 @@ def command(**overrides) -> CreateCallCommand:
     }
     params.update(overrides)
     return CreateCallCommand(**params)
+
 
 async def test_doctor_creates_call_and_livekit_room(context: VideoTestContext) -> None:
     result = await context.container.create_call.execute(doctor_actor(), command())
@@ -74,6 +78,7 @@ async def test_doctor_creates_call_and_livekit_room(context: VideoTestContext) -
     assert isinstance(event, CallCreated)
     assert event.call_id == result.call.id
 
+
 async def test_create_is_idempotent_by_appointment(context: VideoTestContext) -> None:
     first = await context.container.create_call.execute(doctor_actor(), command())
     second = await context.container.create_call.execute(doctor_actor(), command())
@@ -84,8 +89,8 @@ async def test_create_is_idempotent_by_appointment(context: VideoTestContext) ->
     assert len(context.livekit.created_rooms) == 1
     assert len(context.publisher.events) == 1
 
-    
     assert len(context.notifier.calls) == 1
+
 
 async def test_new_call_is_created_after_previous_ended(
     context: VideoTestContext,
@@ -104,6 +109,7 @@ async def test_new_call_is_created_after_previous_ended(
     assert len(context.livekit.deleted_rooms) == 1
     assert len(context.notifier.calls) == 2
 
+
 async def test_doctor_creation_notifies_patient(context: VideoTestContext) -> None:
     result = await context.container.create_call.execute(doctor_actor(), command())
 
@@ -113,6 +119,7 @@ async def test_doctor_creation_notifies_patient(context: VideoTestContext) -> No
     assert notification.patient_id == "patient-1"
     assert notification.appointment_id == str(APPOINTMENT_ID)
 
+
 async def test_idempotent_replay_does_not_leak_foreign_call(
     context: VideoTestContext,
 ) -> None:
@@ -121,9 +128,11 @@ async def test_idempotent_replay_does_not_leak_foreign_call(
     with pytest.raises(ForbiddenError):
         await context.container.create_call.execute(doctor_actor("doctor-2"), command())
 
+
 async def test_patient_cannot_create_call(context: VideoTestContext) -> None:
     with pytest.raises(ForbiddenError):
         await context.container.create_call.execute(patient_actor(), command())
+
 
 async def test_doctor_cannot_spoof_another_doctor(context: VideoTestContext) -> None:
     with pytest.raises(ForbiddenError):
@@ -131,6 +140,7 @@ async def test_doctor_cannot_spoof_another_doctor(context: VideoTestContext) -> 
             doctor_actor("doctor-1"),
             command(doctor_id="doctor-2"),
         )
+
 
 async def test_admin_must_specify_doctor(context: VideoTestContext) -> None:
     with pytest.raises(ValidationError):
@@ -142,12 +152,14 @@ async def test_admin_must_specify_doctor(context: VideoTestContext) -> None:
     )
     assert result.call.doctor_id == "doctor-7"
 
+
 async def test_patient_and_doctor_must_differ(context: VideoTestContext) -> None:
     with pytest.raises(ValidationError):
         await context.container.create_call.execute(
             doctor_actor(),
             command(patient_id="doctor-1"),
         )
+
 
 async def test_room_is_deleted_when_database_fails() -> None:
     context = build_test_context(uow_factory=lambda: FailingUnitOfWork())
@@ -157,6 +169,7 @@ async def test_room_is_deleted_when_database_fails() -> None:
 
     assert len(context.livekit.created_rooms) == 1
     assert len(context.livekit.deleted_rooms) == 1
+
 
 async def test_confirmed_appointment_is_accepted(context: VideoTestContext) -> None:
     context.container.create_call._appointments = FakeAppointments(appointment("CONFIRMED"))
@@ -168,6 +181,7 @@ async def test_confirmed_appointment_is_accepted(context: VideoTestContext) -> N
 
     assert result.created is True
 
+
 async def test_requested_appointment_is_rejected(context: VideoTestContext) -> None:
     context.container.create_call._appointments = FakeAppointments(appointment("REQUESTED"))
 
@@ -177,6 +191,7 @@ async def test_requested_appointment_is_rejected(context: VideoTestContext) -> N
             command(patient_id=str(PATIENT_ID)),
         )
 
+
 async def test_missing_appointment_is_rejected(context: VideoTestContext) -> None:
     context.container.create_call._appointments = FakeAppointments(None)
 
@@ -185,6 +200,7 @@ async def test_missing_appointment_is_rejected(context: VideoTestContext) -> Non
             doctor_actor(str(DOCTOR_ID)),
             command(patient_id=str(PATIENT_ID)),
         )
+
 
 async def test_foreign_patient_is_rejected(context: VideoTestContext) -> None:
     context.container.create_call._appointments = FakeAppointments(appointment("CONFIRMED"))

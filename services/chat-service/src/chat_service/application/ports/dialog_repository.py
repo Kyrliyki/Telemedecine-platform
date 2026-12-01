@@ -10,8 +10,7 @@ class DialogRepository(Protocol):
     async def get_by_request(self, request_id: str) -> Dialog | None: ...
     async def create_idempotent(
         self, request_id: str, participants: list[Participant], status: RequestStatus
-    ) -> tuple[Dialog, bool]:  
-        ...
+    ) -> tuple[Dialog, bool]: ...
     async def list_for_user(
         self,
         user_id: UUID,

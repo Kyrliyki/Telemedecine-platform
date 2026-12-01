@@ -126,9 +126,7 @@ async def test_create_holds_slot(state, clock, cache):
 
     appointment = await create(container, clock)
 
-    assert schedule.holds == [
-        (appointment.id, DOCTOR_ID, PATIENT_ID, appointment.starts_at)
-    ]
+    assert schedule.holds == [(appointment.id, DOCTOR_ID, PATIENT_ID, appointment.starts_at)]
 
 
 async def test_confirm_confirms_slot(state, clock, cache):

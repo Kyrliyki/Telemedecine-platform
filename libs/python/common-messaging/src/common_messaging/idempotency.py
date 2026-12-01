@@ -25,11 +25,9 @@ EventHandler = Callable[[EventEnvelope], Awaitable[None]]
 
 
 class ProcessedEventStore(Protocol):
-    async def seen(self, event_id: UUID) -> bool:
-        ...
+    async def seen(self, event_id: UUID) -> bool: ...
 
-    async def mark(self, event_id: UUID, event_type: str) -> None:
-        ...
+    async def mark(self, event_id: UUID, event_type: str) -> None: ...
 
 
 class InMemoryProcessedEventStore:

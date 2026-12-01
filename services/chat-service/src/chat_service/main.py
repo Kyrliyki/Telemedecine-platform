@@ -38,6 +38,7 @@ from chat_service.presentation.ws.manager import ConnectionManager
 
 log = logging.getLogger("chat")
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
@@ -53,14 +54,16 @@ async def lifespan(app: FastAPI):
     redis = aioredis.from_url(s.redis_url, decode_responses=True)
     app.state.redis = redis
 
-    
     from chat_service.infrastructure.db.session import _session_factory
+
     app.state.session_factory = _session_factory
 
     gateway_url = s.appointment_service_url or s.request_service_url
-    gateway = HttpRequestGateway(gateway_url, s.internal_service_token) if (
-        s.request_gateway_enabled and gateway_url
-    ) else NoopRequestGateway()
+    gateway = (
+        HttpRequestGateway(gateway_url, s.internal_service_token)
+        if (s.request_gateway_enabled and gateway_url)
+        else NoopRequestGateway()
+    )
     audit = JsonAuditLogger()
     publisher = RedisEventPublisher(redis)
     chat_events = (
@@ -72,8 +75,6 @@ async def lifespan(app: FastAPI):
     presence = RedisPresenceService(redis)
     rate_limiter = RedisSlidingWindowRateLimiter(redis, s.rate_limit_per_min)
 
-    
-    
     def build_ucs(session):
         dialogs = SqlDialogRepository(session)
         messages = SqlMessageRepository(session)
@@ -90,7 +91,6 @@ async def lifespan(app: FastAPI):
             "delete_dialog": DeleteDialog(dialogs, chat_events, audit),
         }
 
-    
     session = _session_factory()
     ucs = build_ucs(session)
     app.state.send_message = ucs["send_message"]
@@ -106,15 +106,19 @@ async def lifespan(app: FastAPI):
     if chat_events is not None:
         await chat_events.aclose()
     from chat_service.infrastructure.auth.jwt import get_jwt_validator
+
     await get_jwt_validator().aclose()
     await redis.aclose()
+
 
 app = FastAPI(title="chat-service", version="0.1.0", lifespan=lifespan)
 app.state.settings = get_settings()
 
+
 @app.middleware("http")
 async def attach_ucs(request: Request, call_next):
     from chat_service.infrastructure.db.session import _session_factory
+
     async with _session_factory() as session:
         from chat_service.infrastructure.logging.audit import JsonAuditLogger
         from chat_service.infrastructure.redis.publisher import RedisEventPublisher
@@ -123,11 +127,14 @@ async def attach_ucs(request: Request, call_next):
             HttpRequestGateway,
             NoopRequestGateway,
         )
+
         s = get_settings()
         gateway_url = s.appointment_service_url or s.request_service_url
-        gateway = HttpRequestGateway(gateway_url, s.internal_service_token) if (
-            s.request_gateway_enabled and gateway_url
-        ) else NoopRequestGateway()
+        gateway = (
+            HttpRequestGateway(gateway_url, s.internal_service_token)
+            if (s.request_gateway_enabled and gateway_url)
+            else NoopRequestGateway()
+        )
         audit = JsonAuditLogger()
         publisher = RedisEventPublisher(request.app.state.redis)
         rate = RedisSlidingWindowRateLimiter(request.app.state.redis, s.rate_limit_per_min)
@@ -149,6 +156,7 @@ async def attach_ucs(request: Request, call_next):
         request.app.state.send_typing = SendTyping(dialogs, publisher)
         return await call_next(request)
 
+
 _settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
@@ -158,6 +166,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["*"],
 )
+
 
 @app.exception_handler(DomainError)
 async def domain_exception_handler(request: Request, exc: DomainError):
@@ -173,15 +182,18 @@ async def domain_exception_handler(request: Request, exc: DomainError):
     status = mapping.get(exc.code, 400)
     return JSONResponse(status_code=status, content={"code": exc.code, "message": str(exc)})
 
+
 app.include_router(health.router)
 app.include_router(routes_dialogs.router)
 app.include_router(routes_messages.router)
 app.include_router(routes_internal.router)
 app.include_router(ws_router)
 
+
 @app.get("/v3/api-docs", include_in_schema=False)
 async def openapi_alias():
     """Springdoc-compatible alias used by the Java API Gateway."""
     return JSONResponse(app.openapi())
+
 
 install_metrics(app, "chat-service")

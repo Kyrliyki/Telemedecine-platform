@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 _NOT_FOUND_CODES = {"NoSuchKey", "NoSuchObject", "NoSuchBucket", "NotFound"}
 
+
 class MinioObjectStorage:
     def __init__(
         self,
@@ -56,9 +57,7 @@ class MinioObjectStorage:
             region=region,
             http_client=http_client,
         )
-        
-        
-        
+
         public_base = public_endpoint or endpoint
         public_parsed = urlparse(public_base if "://" in public_base else f"http://{public_base}")
         public_host = public_parsed.netloc or public_parsed.path
@@ -218,6 +217,6 @@ class MinioObjectStorage:
     async def healthy(self) -> bool:
         try:
             return bool(await anyio.to_thread.run_sync(self._client.bucket_exists, self._bucket))
-        except (MinioException, OSError):
+        except MinioException, OSError:
             logger.warning("MinIO health check failed", exc_info=True)
             return False

@@ -16,7 +16,6 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    
     service_name: str = "notification-service"
     environment: str = "local"
     log_level: str = "INFO"
@@ -24,7 +23,6 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
     dev_endpoints_enabled: bool = False
 
-    
     database_url: str = Field(
         default="postgresql+asyncpg://telemedicine:telemedicine@localhost:55432/notification",
         validation_alias=AliasChoices("DB_URL", "DATABASE_URL", "NOTIFICATION_DB_URL"),
@@ -40,7 +38,6 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("DB_MAX_OVERFLOW"),
     )
 
-    
     rabbitmq_url: str = Field(
         default="amqp://telemedicine:telemedicine@localhost:5672/",
         validation_alias=AliasChoices("RABBITMQ_URL", "RABBITMQ_DSN"),
@@ -56,33 +53,28 @@ class Settings(BaseSettings):
     rabbitmq_video_queue: str = "notification-service.video.events"
     rabbitmq_prefetch_count: int = 10
 
-    
     redis_url: str = "redis://localhost:6379/5"
     in_app_enabled: bool = True
 
-    
-    
     email_enabled: bool = False
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
     smtp_username: str = ""
     smtp_password: str = ""
-    
+
     smtp_from: str = ""
     smtp_from_name: str = "Telemed"
     smtp_starttls: bool = True
     smtp_use_tls: bool = False
     smtp_timeout_seconds: int = 15
 
-    
     frontend_url: str = "http://localhost:3000"
     auth_public_url: str = "http://localhost:8080"
 
-    
     jwt_issuer: str = "auth-service"
     jwt_audience: str = "telemedicine"
     jwt_algorithm: str = "HS256"
-    
+
     jwt_secret: str = "dev-secret-change-me-0123456789abcdef"
     jwks_url: str = ""
     jwt_leeway_seconds: int = 30
@@ -90,7 +82,6 @@ class Settings(BaseSettings):
     auth_revocation_enabled: bool = True
     internal_service_token: str = ""
 
-    
     dispatcher_interval_seconds: float = 2.0
     dispatcher_batch_size: int = 50
     dispatcher_max_attempts: int = 5
@@ -122,6 +113,7 @@ class Settings(BaseSettings):
             if not self.sender_address:
                 raise ValueError("SMTP_FROM or SMTP_USERNAME must be set")
         return self
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

@@ -11,9 +11,7 @@ _session_factory = None
 def init_engine() -> None:
     global _engine, _session_factory
     s = get_settings()
-    connect_args = (
-        {"server_settings": {"search_path": s.db_schema}} if s.db_schema else {}
-    )
+    connect_args = {"server_settings": {"search_path": s.db_schema}} if s.db_schema else {}
     _engine = create_async_engine(
         s.database_url,
         pool_size=20,

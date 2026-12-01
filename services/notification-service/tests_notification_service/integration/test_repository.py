@@ -177,4 +177,3 @@ async def test_read_flags_and_contacts(session_factory) -> None:
     async with session_factory() as session:
         contacts = await repository.get_contacts(session, user_ids={"user-2", "missing"})
         assert contacts == {"user-2": "newer@example.com"}
-
