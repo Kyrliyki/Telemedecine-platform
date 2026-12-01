@@ -36,11 +36,7 @@ logger = logging.getLogger(__name__)
 class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        connect_args = (
-            {"server_settings": {"search_path": settings.db_schema}}
-            if settings.db_schema
-            else {}
-        )
+        connect_args = {"server_settings": {"search_path": settings.db_schema}} if settings.db_schema else {}
         self.engine = create_async_engine(
             settings.database_url,
             echo=settings.db_echo,
@@ -179,7 +175,7 @@ class Container:
             guarded(check_database),
             guarded(self.storage.healthy),
             guarded(self.redis.ping),
-            guarded(lambda: asyncio.sleep(0, result=self.publisher.healthy())),
+            guarded(self.publisher.ensure_connected),
         )
         components = {
             "database": database,

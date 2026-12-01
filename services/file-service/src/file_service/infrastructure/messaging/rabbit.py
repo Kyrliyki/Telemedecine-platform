@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import UTC, datetime
@@ -20,22 +21,45 @@ class RabbitEventPublisher:
         self._exchange_name = exchange_name
         self._connection: AbstractRobustConnection | None = None
         self._exchange: AbstractExchange | None = None
+        self._lock = asyncio.Lock()
 
     @property
     def exchange_name(self) -> str:
         return self._exchange_name
 
     async def connect(self) -> None:
-        if self._connection is not None and not self._connection.is_closed and self._exchange is not None:
-            return
-        self._connection = await aio_pika.connect_robust(self._url)
-        channel = await self._connection.channel(publisher_confirms=True)
-        self._exchange = await channel.declare_exchange(
-            self._exchange_name,
-            ExchangeType.TOPIC,
-            durable=True,
-        )
-        logger.info("connected to RabbitMQ", extra={"exchange": self._exchange_name})
+        async with self._lock:
+            if self.healthy():
+                return
+
+            old_connection = self._connection
+            self._connection = None
+            self._exchange = None
+
+            if old_connection is not None and not old_connection.is_closed:
+                await old_connection.close()
+
+            connection: AbstractRobustConnection | None = None
+            try:
+                connection = await aio_pika.connect_robust(self._url, timeout=5)
+                channel = await connection.channel(publisher_confirms=True)
+                exchange = await channel.declare_exchange(
+                    self._exchange_name,
+                    ExchangeType.TOPIC,
+                    durable=True,
+                )
+            except Exception:
+                if connection is not None and not connection.is_closed:
+                    await connection.close()
+                raise
+
+            self._connection = connection
+            self._exchange = exchange
+
+            logger.info(
+                "connected to RabbitMQ",
+                extra={"exchange": self._exchange_name},
+            )
 
     async def publish(self, routing_key: str, envelope: dict[str, Any]) -> None:
         await self.connect()
@@ -54,10 +78,26 @@ class RabbitEventPublisher:
         await self._exchange.publish(message, routing_key=routing_key)
 
     def healthy(self) -> bool:
-        return self._connection is not None and not self._connection.is_closed
+        return (
+            self._exchange is not None
+            and not self._exchange.channel.is_closed
+            and self._connection is not None
+            and not self._connection.is_closed
+        )
 
     async def close(self) -> None:
-        if self._connection is not None and not self._connection.is_closed:
-            await self._connection.close()
-        self._connection = None
-        self._exchange = None
+        async with self._lock:
+            if self._connection is not None and not self._connection.is_closed:
+                await self._connection.close()
+            self._connection = None
+            self._exchange = None
+
+    async def ensure_connected(self) -> bool:
+        if self.healthy():
+            return True
+        try:
+            await self.connect()
+            return True
+        except Exception:
+            logger.warning("RabbitMQ reconnect failed", exc_info=True)
+            return False
