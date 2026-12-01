@@ -5,15 +5,30 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 env:
-  IMAGE: telemedicine/frontend:local
+  COMPOSE_PROJECT_NAME: telemed-ci
+  IMAGE_TAG: sha-${{ github.sha }}
+  GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+  GOOGLE_REDIRECT_URI: ${{ vars.VITE_GOOGLE_REDIRECT_URI }}
+  
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      
+      - name: Resolve image registry
+        run: |
+          registry="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "IMAGE_REGISTRY=$registry" >> "$GITHUB_ENV"
+          echo "Image registry: $registry"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -22,46 +37,43 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install Node dependencies
+      - name: Install dependencies
         working-directory: frontend
         run: npm ci
 
       - name: Typecheck frontend
         working-directory: frontend
         run: npm run typecheck
+        
+      - name: Prepare env
+        run: cp .env.example .env
 
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
-
-      - name: Build image
-        run: docker build -f frontend/Dockerfile -t "$IMAGE" frontend
-
-      - name: Start demo
+      - name: Build and start
         run: |
-          docker run -d --name demo-frontend \
-            -p 3000:80 \
-            -e GATEWAY_HTTP_PORT=8081 \
-            "$IMAGE"
+          docker compose build frontend
+          docker compose up -d --no-deps --wait --wait-timeout 180 frontend
+        
+      - name: Smoke test
+        run: curl -fsS http://localhost:3000/ > /dev/null
 
-      - name: Check demo
-        run: |
-          for i in {1..60}; do
-            if curl -fsS http://localhost:3000/ > /dev/null; then
-              echo "frontend demo is ready"
-              exit 0
-            fi
-            if [ "$i" = "60" ]; then
-              docker logs demo-frontend
-              exit 1
-            fi
-            sleep 2
-          done
-
-      - name: Show demo logs
-        if: failure()
-        run: docker logs demo-frontend || true
-
-      - name: Stop demo
+      - name: Stack status
         if: always()
-        run: docker rm -f demo-frontend || true
+        run: docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+
+     
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Publish to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker compose push frontend
+          docker tag "$IMAGE_REGISTRY/frontend:$IMAGE_TAG" "$IMAGE_REGISTRY/frontend:latest"
+          docker push "$IMAGE_REGISTRY/frontend:latest"
+          
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v --remove-orphans

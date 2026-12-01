@@ -3,7 +3,9 @@ name: api-gateway
 on:
   push:
     branches: [main]
-    paths:
+    paths: &paths
+      - 'docker-compose.yml'
+      - '.env.example'
       - 'services/api-gateway/**'
       - 'build-logic/**'
       - 'gradle/**'
@@ -12,18 +14,14 @@ on:
       - '.github/workflows/api-gateway.yml'
       - '.github/workflows/_java-service.yml'
   pull_request:
-    paths:
-      - 'services/api-gateway/**'
-      - 'build-logic/**'
-      - 'gradle/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - '.github/workflows/api-gateway.yml'
-      - '.github/workflows/_java-service.yml'
+    paths:  *paths
   workflow_dispatch:
 
 jobs:
   api-gateway:
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/_java-service.yml
     with:
       service: api-gateway

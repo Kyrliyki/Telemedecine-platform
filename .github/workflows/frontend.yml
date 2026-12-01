@@ -3,17 +3,19 @@ name: frontend
 on:
   push:
     branches: [main]
-    paths:
+    paths: &paths
       - 'frontend/**'
+      - 'docker-compose.yml'
+      - '.env.example'
       - '.github/workflows/frontend.yml'
       - '.github/workflows/_frontend.yml'
   pull_request:
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend.yml'
-      - '.github/workflows/_frontend.yml'
+    paths: *paths
   workflow_dispatch:
 
 jobs:
   frontend:
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/_frontend.yml

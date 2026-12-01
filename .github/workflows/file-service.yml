@@ -3,7 +3,7 @@ name: file-service
 on:
   push:
     branches: [main]
-    paths:
+    paths: &paths
       - 'services/file-service/**'
       - 'libs/python/**'
       - 'pyproject.toml'
@@ -15,21 +15,14 @@ on:
       - '.github/workflows/file-service.yml'
       - '.github/workflows/_python-service.yml'
   pull_request:
-    paths:
-      - 'services/file-service/**'
-      - 'libs/python/**'
-      - 'pyproject.toml'
-      - 'uv.lock'
-      - '.python-version'
-      - 'docker-compose.yml'
-      - '.env.example'
-      - 'infra/**'
-      - '.github/workflows/file-service.yml'
-      - '.github/workflows/_python-service.yml'
+    paths: *paths
   workflow_dispatch:
 
 jobs:
   file-service:
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/_python-service.yml
     with:
       service: file-service
