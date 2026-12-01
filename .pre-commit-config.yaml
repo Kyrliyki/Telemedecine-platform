@@ -1,0 +1,45 @@
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: spotless-auth
+        name: spotless auth-service
+        entry: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain -p services/auth-service spotlessJavaApply --quiet
+        language: system
+        files: '^services/auth-service/.*\.java$'
+        pass_filenames: false
+
+      - id: spotless-user
+        name: spotless user-service
+        entry: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain -p services/user-service spotlessJavaApply --quiet
+        language: system
+        files: '^services/user-service/.*\.java$'
+        pass_filenames: false
+
+      - id: spotless-schedule
+        name: spotless schedule-service
+        entry: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain -p services/schedule-service spotlessJavaApply --quiet
+        language: system
+        files: '^services/schedule-service/.*\.java$'
+        pass_filenames: false
+
+      - id: spotless-emr
+        name: spotless emr-service
+        entry: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain -p services/emr-service spotlessJavaApply --quiet
+        language: system
+        files: '^services/emr-service/.*\.java$'
+        pass_filenames: false
+
+      - id: spotless-gateway
+        name: spotless api-gateway
+        entry: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain -p services/api-gateway spotlessJavaApply --quiet
+        language: system
+        files: '^services/api-gateway/.*\.java$'
+        pass_filenames: false

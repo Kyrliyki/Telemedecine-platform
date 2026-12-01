@@ -1,6 +1,73 @@
 ﻿name: telemedicine-platform
 
+x-image-refs:
+  api-gateway: &image-api-gateway "${IMAGE_REGISTRY:-telemedicine}/api-gateway:${IMAGE_TAG:-local}"
+  auth-service: &image-auth-service "${IMAGE_REGISTRY:-telemedicine}/auth-service:${IMAGE_TAG:-local}"
+  user-service: &image-user-service "${IMAGE_REGISTRY:-telemedicine}/user-service:${IMAGE_TAG:-local}"
+  schedule-service: &image-schedule-service "${IMAGE_REGISTRY:-telemedicine}/schedule-service:${IMAGE_TAG:-local}"
+  emr-service: &image-emr-service "${IMAGE_REGISTRY:-telemedicine}/emr-service:${IMAGE_TAG:-local}"
+  appointment-service: &image-appointment-service "${IMAGE_REGISTRY:-telemedicine}/appointment-service:${IMAGE_TAG:-local}"
+  chat-service: &image-chat-service "${IMAGE_REGISTRY:-telemedicine}/chat-service:${IMAGE_TAG:-local}"
+  file-service: &image-file-service "${IMAGE_REGISTRY:-telemedicine}/file-service:${IMAGE_TAG:-local}"
+  video-service: &image-video-service "${IMAGE_REGISTRY:-telemedicine}/video-service:${IMAGE_TAG:-local}"
+  notification-service: &image-notification-service "${IMAGE_REGISTRY:-telemedicine}/notification-service:${IMAGE_TAG:-local}"
+  frontend: &image-frontend "${IMAGE_REGISTRY:-telemedicine}/frontend:${IMAGE_TAG:-local}"
+  
+x-cors-origins: &cors-origins "${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}"
+ 
+x-python-security: &python-security
+  JWT_ALGORITHM: RS256
+  JWT_SECRET: ${PYTHON_SERVICE_JWT_SECRET:-dev-secret-change-me-0123456789abcdef}
+  JWT_ISSUER: ${JWT_ISSUER:-auth-service}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
+  AUTH_REDIS_URL: redis://redis:6379/0
+  AUTH_REVOCATION_ENABLED: "true"
+
+x-java-security: &java-security
+  JWK_SET_URI: http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks
+  JWT_ISSUER: ${JWT_ISSUER:-auth-service}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
+  ENV: docker
+  
+x-java-rabbit: &java-rabbit
+  RABBIT_HOST: rabbitmq
+  RABBIT_PORT: "5672"
+  RABBIT_USER: ${RABBITMQ_USER:-telemedicine}
+  RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-telemedicine}
+  
+x-healthcheck-python: &healthcheck-python
+  interval: 15s
+  timeout: 5s
+  retries: 10
+  start_period: 30s
+
+x-healthcheck-java: &healthcheck-java
+  interval: 15s
+  timeout: 5s
+  retries: 10
+  start_period: 60s
+  
+x-resources-java: &resources-java
+  mem_limit: 512m
+  memswap_limit: 512m
+  cpus: 1.0
+
+x-resources-java-heavy: &resources-java-heavy
+  mem_limit: 640m
+  memswap_limit: 640m
+  cpus: 1.0
+  
+x-migration: &migration
+  build:
+    context: .
+  restart: "no"
+  depends_on:
+    postgres:
+      condition: service_healthy
+  
 x-notification-environment: &notification-environment
+  <<: *python-security
   ENVIRONMENT: docker
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   SERVER_PORT: "${NOTIFICATION_HTTP_PORT:-8088}"
@@ -13,8 +80,6 @@ x-notification-environment: &notification-environment
   RABBITMQ_VIDEO_QUEUE: notification-service.video.events
   RABBITMQ_NOTIFICATION_EXCHANGE: notification.events
   REDIS_URL: redis://redis:6379/5
-  AUTH_REDIS_URL: redis://redis:6379/0
-  AUTH_REVOCATION_ENABLED: "true"
   INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
   IN_APP_ENABLED: "true"
   EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
@@ -29,20 +94,17 @@ x-notification-environment: &notification-environment
   SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-15}
   FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
   AUTH_PUBLIC_URL: http://auth-service:${AUTH_HTTP_PORT:-8080}
-  JWT_ALGORITHM: RS256
-  JWT_SECRET: ${PYTHON_SERVICE_JWT_SECRET:-dev-secret-change-me-0123456789abcdef}
-  JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-  JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
   JWKS_URL: ${JWT_JWKS_URL:-http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks}
   DEV_ENDPOINTS_ENABLED: "true"
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+  CORS_ORIGINS: *cors-origins
   DISPATCHER_INTERVAL_SECONDS: "2"
 
 x-file-environment: &file-environment
+  <<: *python-security
   APP_ENV: docker
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_JSON: "true"
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+  CORS_ORIGINS: *cors-origins
   DATABASE_URL: postgresql+asyncpg://file_svc:${FILE_DB_PASSWORD:-file}@postgres:5432/${POSTGRES_DB:-telemedicine}
   DB_SCHEMA: file_service
   DB_ECHO: "false"
@@ -62,13 +124,7 @@ x-file-environment: &file-environment
   REDIS_URL: redis://redis:6379/3
   MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-100}
   AUTH_DISABLED: "false"
-  JWT_ALGORITHM: RS256
-  JWT_SECRET: ${PYTHON_SERVICE_JWT_SECRET:-dev-secret-change-me-0123456789abcdef}
   JWT_JWKS_URL: ${JWT_JWKS_URL:-http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks}
-  JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-  JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
-  AUTH_REDIS_URL: redis://redis:6379/0
-  AUTH_REVOCATION_ENABLED: "true"
   DEV_USER_ID: ${DEV_USER_ID:-00000000-0000-0000-0000-000000000001}
   DEV_USER_ROLES: ${DEV_USER_ROLES:-patient}
   CHAT_SERVICE_URL: ${CHAT_INTERNAL_URL:-http://chat-service:${CHAT_HTTP_PORT:-8085}}
@@ -76,7 +132,6 @@ x-file-environment: &file-environment
   INTERNAL_API_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
 
 services:
-
   postgres:
     image: postgres:17-alpine
     environment:
@@ -138,7 +193,6 @@ services:
 
   minio:
     image: bitnamilegacy/minio:latest
-
     user: "0"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-telemedicine}
@@ -146,7 +200,7 @@ services:
       MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKETS:-telemedicine,chat-files}
       MINIO_BROWSER: "on"
 
-      MINIO_API_CORS_ALLOW_ORIGIN: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+      MINIO_API_CORS_ALLOW_ORIGIN: *cors-origins
     ports:
       - "${MINIO_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -286,21 +340,21 @@ services:
     restart: unless-stopped
 
   appointment-service-migrations:
-    image: telemedicine/appointment-service:local
+    <<: *migration
+    build:
+      context: .
+      dockerfile: services/appointment-service/Dockerfile
+    image: *image-appointment-service
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     environment:
       APP_DATABASE_URL: postgresql+psycopg://appointment_svc:${APPOINTMENT_DB_PASSWORD:-appointment}@postgres:5432/${POSTGRES_DB:-telemedicine}
       APP_DB_SCHEMA: appointment_service
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
 
   appointment-service:
     build:
       context: .
       dockerfile: services/appointment-service/Dockerfile
-    image: telemedicine/appointment-service:local
+    image: *image-appointment-service
     command: ["/app/.venv/bin/uvicorn", "appointment.main:app", "--host", "0.0.0.0", "--port", "${APPOINTMENT_HTTP_PORT:-8083}"]
     environment:
       APP_ENV: ${APPOINTMENT_ENV:-dev}
@@ -324,7 +378,7 @@ services:
       APP_INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
       APP_SCHEDULE_SERVICE_URL: http://schedule-service:${SCHEDULE_HTTP_PORT:-8084}
       APP_USER_SERVICE_URL: http://user-service:${USER_HTTP_PORT:-8082}
-      APP_CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+      APP_CORS_ORIGINS: *cors-origins
     depends_on:
       appointment-service-migrations:
         condition: service_completed_successfully
@@ -335,50 +389,42 @@ services:
       rabbitmq:
         condition: service_healthy
     healthcheck:
+      <<: *healthcheck-python
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${APPOINTMENT_HTTP_PORT:-8083}/health/ready', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
     restart: unless-stopped
 
   chat-service-migrations:
-    image: telemedicine/chat-service:local
+    <<: *migration
+    build:
+      context: .
+      dockerfile: services/chat-service/Dockerfile
+    image: *image-chat-service
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     environment:
       DATABASE_URL: postgresql+asyncpg://chat_svc:${CHAT_DB_PASSWORD:-chat}@postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_SCHEMA: chat_service
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
 
   chat-service:
     build:
       context: .
       dockerfile: services/chat-service/Dockerfile
-    image: telemedicine/chat-service:local
+    image: *image-chat-service
     command: ["/app/.venv/bin/uvicorn", "chat_service.main:app", "--host", "0.0.0.0", "--port", "${CHAT_HTTP_PORT:-8085}"]
     environment:
+      <<: *python-security
       DATABASE_URL: postgresql+asyncpg://chat_svc:${CHAT_DB_PASSWORD:-chat}@postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_SCHEMA: chat_service
       REDIS_URL: redis://redis:6379/2
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-telemedicine}:${RABBITMQ_PASSWORD:-telemedicine}@rabbitmq:5672/
       RABBITMQ_EVENTS_EXCHANGE: chat.events
       JWT_PUBLIC_KEY: ""
-      JWT_SECRET: ${PYTHON_SERVICE_JWT_SECRET:-dev-secret-change-me-0123456789abcdef}
-      JWT_ALGORITHM: RS256
       JWT_JWKS_URL: ${JWT_JWKS_URL:-http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks}
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
-      AUTH_REDIS_URL: redis://redis:6379/0
-      AUTH_REVOCATION_ENABLED: "true"
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
       AUTH_DISABLED: "false"
       TEST_USER_ID: ${DEV_USER_ID:-00000000-0000-0000-0000-000000000001}
       REQUEST_GATEWAY_ENABLED: "true"
       APPOINTMENT_SERVICE_URL: http://appointment-service:${APPOINTMENT_HTTP_PORT:-8083}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+      CORS_ORIGINS: *cors-origins
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       RATE_LIMIT_PER_MIN: ${CHAT_RATE_LIMIT_PER_MIN:-60}
       MAX_MESSAGE_LENGTH: ${CHAT_MAX_MESSAGE_LENGTH:-4096}
@@ -389,31 +435,28 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+       
     healthcheck:
+      <<: *healthcheck-python
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${CHAT_HTTP_PORT:-8085}/health/ready', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
     restart: unless-stopped
 
   file-service-migrations:
+    <<: *migration
     build:
       context: .
       dockerfile: services/file-service/Dockerfile
-    image: telemedicine/file-service:local
+    image: *image-file-service
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     environment: *file-environment
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
 
   file-service:
     build:
       context: .
       dockerfile: services/file-service/Dockerfile
-    image: telemedicine/file-service:local
+    image: *image-file-service
     command:
       - /app/.venv/bin/uvicorn
       - file_service.main:app
@@ -437,40 +480,34 @@ services:
       file-service-migrations:
         condition: service_completed_successfully
     healthcheck:
+      <<: *healthcheck-python
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${FILE_HTTP_PORT:-8086}/health/ready', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
     restart: unless-stopped
 
   video-service-migrations:
-    image: telemedicine/video-service:local
+    <<: *migration
+    build:
+      context: .
+      dockerfile: services/video-service/Dockerfile
+    image: *image-video-service
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     environment:
       DATABASE_URL: postgresql+psycopg://video_svc:${VIDEO_DB_PASSWORD:-video}@postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_SCHEMA: video_service
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
 
   video-service:
     build:
       context: .
       dockerfile: services/video-service/Dockerfile
-    image: telemedicine/video-service:local
+    image: *image-video-service
     command: ["/app/.venv/bin/uvicorn", "video_service.main:app", "--host", "0.0.0.0", "--port", "${VIDEO_HTTP_PORT:-8087}"]
     environment:
+      <<: *python-security
       ENVIRONMENT: ${VIDEO_ENVIRONMENT:-local}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DOCS_ENABLED: "true"
       AUTH_ENABLED: "true"
-      JWT_ALGORITHM: RS256
-      JWT_SECRET: ${PYTHON_SERVICE_JWT_SECRET:-dev-secret-change-me-0123456789abcdef}
       JWT_JWKS_URL: ${JWT_JWKS_URL:-http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks}
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
       LIVEKIT_URL: http://livekit:7880
       LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:${LIVEKIT_PORT:-7880}}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
@@ -479,15 +516,13 @@ services:
       LIVEKIT_ROOM_EMPTY_TIMEOUT_SECONDS: ${LIVEKIT_ROOM_EMPTY_TIMEOUT_SECONDS:-300}
       APPOINTMENT_SERVICE_URL: http://appointment-service:${APPOINTMENT_HTTP_PORT:-8083}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
-      AUTH_REDIS_URL: redis://redis:6379/0
-      AUTH_REVOCATION_ENABLED: "true"
       STORAGE_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://video_svc:${VIDEO_DB_PASSWORD:-video}@postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_SCHEMA: video_service
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-telemedicine}:${RABBITMQ_PASSWORD:-telemedicine}@rabbitmq:5672/
       RABBITMQ_EXCHANGE: video.events
       REDIS_URL: ${VIDEO_REDIS_URL:-redis://redis:6379/4}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000},http://localhost:${GATEWAY_HOST_PORT:-8081}}
+      CORS_ORIGINS: *cors-origins
     depends_on:
       video-service-migrations:
         condition: service_completed_successfully
@@ -497,31 +532,27 @@ services:
         condition: service_healthy
       livekit:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
+      <<: *healthcheck-python
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${VIDEO_HTTP_PORT:-8087}/health/ready', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
     restart: unless-stopped
 
   notification-service-migrations:
+    <<: *migration
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile
-    image: telemedicine/notification-service:local
+    image: *image-notification-service
     command: ["/app/.venv/bin/alembic", "upgrade", "head"]
     environment: *notification-environment
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
 
   notification-service:
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile
-    image: telemedicine/notification-service:local
+    image: *image-notification-service
     command:
       - /app/.venv/bin/uvicorn
       - notification_service.main:app
@@ -540,35 +571,30 @@ services:
       notification-service-migrations:
         condition: service_completed_successfully
     healthcheck:
+      <<: *healthcheck-python
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:${NOTIFICATION_HTTP_PORT:-8088}/health/ready', timeout=3)\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 35s
     restart: unless-stopped
 
   auth-service:
+    <<: *resources-java-heavy
     build:
       context: .
       dockerfile: services/auth-service/Dockerfile
-    image: telemedicine/auth-service:local
+    image: *image-auth-service
     environment:
+      <<: *java-rabbit
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_USER: auth_svc
       DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_svc}
       DB_SCHEMA: ${AUTH_DB_SCHEMA:-auth_service}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      RABBIT_HOST: rabbitmq
-      RABBIT_PORT: "5672"
-      RABBIT_USER: ${RABBITMQ_USER:-telemedicine}
-      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-telemedicine}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:${GATEWAY_HOST_PORT:-8081}/api/v1/auth/oauth/google/callback}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
       FRONTEND_OAUTH_CALLBACK_PATH: ${FRONTEND_OAUTH_CALLBACK_PATH:-/oauth/callback}
-      BOOTSTRAP_ADMIN_ENABLED: "true"
+      BOOTSTRAP_ADMIN_ENABLED:  ${BOOTSTRAP_ADMIN_ENABLED:-false}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@telemedicine.local}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-Root123456789!}
       JWT_KEY_DIR: /data/jwt
@@ -580,9 +606,6 @@ services:
       ENV: docker
     volumes:
       - jwt-keys:/data/jwt
-    mem_limit: 640m
-    memswap_limit: 640m
-    cpus: 1.0
     depends_on:
       postgres:
         condition: service_healthy
@@ -591,39 +614,26 @@ services:
       rabbitmq:
         condition: service_healthy
     healthcheck:
+      <<: *healthcheck-java
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${AUTH_MANAGEMENT_PORT:-8091}/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
     restart: unless-stopped
 
   user-service:
+    <<: *resources-java
     build:
       context: .
       dockerfile: services/user-service/Dockerfile
-    image: telemedicine/user-service:local
+    image: *image-user-service
     environment:
+      <<: [*java-rabbit, *java-security]
       SERVER_PORT: "${USER_HTTP_PORT:-8082}"
       MANAGEMENT_PORT: "${USER_MANAGEMENT_PORT:-8093}"
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_USER: user_svc
       DB_PASSWORD: ${USER_DB_PASSWORD:-user_svc}
       DB_SCHEMA: ${USER_DB_SCHEMA:-user_service}
-      RABBIT_HOST: rabbitmq
-      RABBIT_PORT: "5672"
-      RABBIT_USER: ${RABBITMQ_USER:-telemedicine}
-      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-telemedicine}
-      JWK_SET_URI: http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
       AUTH_SERVICE_URL: http://auth-service:${AUTH_HTTP_PORT:-8080}
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
       RECONCILE_INITIAL_DELAY: ${RECONCILE_INITIAL_DELAY:-20s}
-      ENV: docker
-    mem_limit: 512m
-    memswap_limit: 512m
-    cpus: 1.0
     depends_on:
       postgres:
         condition: service_healthy
@@ -632,42 +642,28 @@ services:
       auth-service:
         condition: service_healthy
     healthcheck:
+      <<: *healthcheck-java
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${USER_MANAGEMENT_PORT:-8093}/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
     restart: unless-stopped
 
   schedule-service:
+    <<: *resources-java
     build:
       context: .
       dockerfile: services/schedule-service/Dockerfile
-    image: telemedicine/schedule-service:local
+    image: *image-schedule-service
     environment:
+      <<: [*java-rabbit, *java-security]
       SERVER_PORT: "${SCHEDULE_HTTP_PORT:-8084}"
       MANAGEMENT_PORT: "${SCHEDULE_MANAGEMENT_PORT:-8094}"
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_USER: schedule_svc
       DB_PASSWORD: ${SCHEDULE_DB_PASSWORD:-schedule_svc}
       DB_SCHEMA: ${SCHEDULE_DB_SCHEMA:-schedule_service}
-      RABBIT_HOST: rabbitmq
-      RABBIT_PORT: "5672"
-      RABBIT_USER: ${RABBITMQ_USER:-telemedicine}
-      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-telemedicine}
-      JWK_SET_URI: http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
       USER_SERVICE_URL: http://user-service:${USER_HTTP_PORT:-8082}
       SCHEDULE_USER_VALIDATION_ENABLED: "true"
       SCHEDULE_APPOINTMENT_RECONCILE_ENABLED: ${SCHEDULE_APPOINTMENT_RECONCILE_ENABLED:-false}
-
       SCHEDULE_HOLD_MINUTES: ${SCHEDULE_HOLD_MINUTES:-10080}
-      ENV: docker
-    mem_limit: 512m
-    memswap_limit: 512m
-    cpus: 1.0
     depends_on:
       postgres:
         condition: service_healthy
@@ -678,41 +674,28 @@ services:
       user-service:
         condition: service_healthy
     healthcheck:
+      <<: *healthcheck-java
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${SCHEDULE_MANAGEMENT_PORT:-8094}/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
     restart: unless-stopped
 
   emr-service:
+    <<: *resources-java
     build:
       context: .
       dockerfile: services/emr-service/Dockerfile
-    image: telemedicine/emr-service:local
+    image: *image-emr-service
     environment:
+      <<: [*java-rabbit, *java-security]
       SERVER_PORT: "${EMR_HTTP_PORT:-8089}"
       MANAGEMENT_PORT: "${EMR_MANAGEMENT_PORT:-8095}"
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-telemedicine}
       DB_USER: emr_svc
       DB_PASSWORD: ${EMR_DB_PASSWORD:-emr_svc}
       DB_SCHEMA: ${EMR_DB_SCHEMA:-emr_service}
-      RABBIT_HOST: rabbitmq
-      RABBIT_PORT: "5672"
-      RABBIT_USER: ${RABBITMQ_USER:-telemedicine}
-      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:-telemedicine}
-      JWK_SET_URI: http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
-      ENV: docker
       EMR_REQUIRE_APPOINTMENT: "true"
       EMR_RETENTION_DAYS: ${EMR_RETENTION_DAYS:-3650}
       EMR_APPOINTMENT_VALIDATION_ENABLED: ${EMR_APPOINTMENT_VALIDATION_ENABLED:-false}
       EMR_FILE_VALIDATION_ENABLED: ${EMR_FILE_VALIDATION_ENABLED:-false}
-    mem_limit: 512m
-    memswap_limit: 512m
-    cpus: 1.0
     depends_on:
       postgres:
         condition: service_healthy
@@ -721,19 +704,18 @@ services:
       auth-service:
         condition: service_healthy
     healthcheck:
+      <<: *healthcheck-java
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${EMR_MANAGEMENT_PORT:-8095}/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
     restart: unless-stopped
 
   api-gateway:
+    <<: *resources-java-heavy
     build:
       context: .
       dockerfile: services/api-gateway/Dockerfile
-    image: telemedicine/api-gateway:local
+    image: *image-api-gateway
     environment:
+      <<: *java-security
       SERVER_PORT: "${GATEWAY_HTTP_PORT:-8081}"
       MANAGEMENT_PORT: "${GATEWAY_MANAGEMENT_PORT:-8091}"
       AUTH_SERVICE_URL: http://auth-service:${AUTH_HTTP_PORT:-8080}
@@ -745,19 +727,11 @@ services:
       VIDEO_SERVICE_URL: http://video-service:${VIDEO_HTTP_PORT:-8087}
       NOTIFICATION_SERVICE_URL: http://notification-service:${NOTIFICATION_HTTP_PORT:-8088}
       EMR_SERVICE_URL: http://emr-service:${EMR_HTTP_PORT:-8089}
-      JWK_SET_URI: http://auth-service:${AUTH_HTTP_PORT:-8080}/oauth2/jwks
-      JWT_ISSUER: ${JWT_ISSUER:-auth-service}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-telemedicine}
       JWT_BLACKLIST_ENABLED: "true"
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
       SPRINGDOC_ENABLED: ${SPRINGDOC_ENABLED:-true}
-      ENV: docker
-    mem_limit: 640m
-    memswap_limit: 640m
-    cpus: 1.0
     ports:
       - "${GATEWAY_HOST_PORT:-8081}:${GATEWAY_HTTP_PORT:-8081}"
       - "${GATEWAY_MANAGEMENT_HOST_PORT:-8092}:${GATEWAY_MANAGEMENT_PORT:-8091}"
@@ -774,12 +748,11 @@ services:
         condition: service_healthy
       notification-service:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
+      <<: *healthcheck-java
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${GATEWAY_MANAGEMENT_PORT:-8091}/actuator/health/readiness || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 90s
     restart: unless-stopped
 
   frontend:
@@ -789,7 +762,7 @@ services:
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
         VITE_GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:${GATEWAY_HOST_PORT:-8081}/api/v1/auth/oauth/google/callback}
-    image: telemedicine/frontend:local
+    image: *image-frontend
     environment:
       GATEWAY_HTTP_PORT: ${GATEWAY_HTTP_PORT:-8081}
     ports:

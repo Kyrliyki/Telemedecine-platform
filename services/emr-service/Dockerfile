@@ -1,28 +1,28 @@
-
+# syntax=docker/dockerfile:1.29
 
 FROM gradle:9.8.0-jdk25 AS build
 
-USER root
 WORKDIR /workspace
 ENV GRADLE_USER_HOME=/gradle-cache
 
 COPY gradle ./gradle
 COPY build-logic ./build-logic
 COPY libs/java ./libs/java
+
 COPY services/emr-service/settings.gradle.kts \
      services/emr-service/build.gradle.kts \
      services/emr-service/gradle.properties \
      ./services/emr-service/
-
-RUN --mount=type=cache,target=/gradle-cache,sharing=shared \
-    gradle -p services/emr-service dependencies \
-      --no-daemon --console=plain --build-cache --configuration-cache
-
+     
 COPY services/emr-service/src/main ./services/emr-service/src/main
 
-RUN --mount=type=cache,target=/gradle-cache,sharing=shared \
+RUN --mount=type=cache,target=/gradle-cache,sharing=locked \
     gradle -p services/emr-service bootJar \
-      --no-daemon --console=plain --build-cache --configuration-cache 
+      --no-daemon --console=plain --build-cache 
+
+RUN java -Djarmode=tools \
+      -jar services/emr-service/build/libs/*.jar \
+      extract --layers --destination /workspace/layers
 
 FROM eclipse-temurin:25-jre-alpine
 
@@ -33,8 +33,10 @@ RUN addgroup -g 1000 -S app \
 
 WORKDIR /app
 
-COPY --from=build --chown=app:app \
-    /workspace/services/emr-service/build/libs/*.jar /app/app.jar
+COPY --from=build --chown=app:app /workspace/layers/dependencies/ ./
+COPY --from=build --chown=app:app /workspace/layers/spring-boot-loader/ ./
+COPY --from=build --chown=app:app /workspace/layers/snapshot-dependencies/ ./
+COPY --from=build --chown=app:app /workspace/layers/application/*.jar /app/app.jar
 
 USER app
 
